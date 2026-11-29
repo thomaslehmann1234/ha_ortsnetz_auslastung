@@ -13,6 +13,10 @@ Der Endpoint ist öffentlich und benötigt keine Authentifizierung. Jede Messung
 
 Messungen sollen pro Messquelle alle **300 Sekunden (5 Minuten)** gesendet werden. Das Sendeintervall wird durch den Client bzw. die Integration gesteuert.
 
+Ausdrückliche Notstrom-Zustandswechsel dürfen zusätzlich sofort übertragen werden.
+Die Karte lädt ihre Messpunkte weiterhin alle 15 Minuten nach; „Jetzt“ aktualisiert
+die Darstellung sofort.
+
 ## Request-Felder
 
 | Feld | Typ | Pflicht | Beschreibung |
@@ -117,6 +121,7 @@ Werte. Alle Zahlen müssen endlich sein, also weder `NaN` noch Unendlich.
 | `l3_v_min`, `l3_v_max`, `l3_v_avg` | Zahl | V, größer 0 bis 500 oder `-1` | Entsprechende Spannungskennzahlen an L3 |
 | `grid_frequency_hz_min`, `grid_frequency_hz_max`, `grid_frequency_hz_avg` | Zahl | Hz, 45 bis 55 | Minimum, Maximum und Mittelwert der Netzfrequenz |
 | `battery_soc_percent` | Zahl | %, 0 bis 100 | Aktueller Ladezustand; 0 ist ein gültiger Wert |
+| `emergency_power_active` | Boolean oder `null` | `true`, `false`, `null` | Optionaler ausdrücklich gemeldeter Notstromzustand; keine Ableitung aus Datenlücken |
 | `grid_power_w` | Zahl | W, vorzeichenbehaftet | Gesamte Wirkleistung aller Phasen am Hausanschluss: positiv = Bezug, negativ = Einspeisung |
 | `power_factor` | Zahl | 0 bis 1 | Betrag des Leistungsfaktors am Hausanschluss: `abs(P) / S`; bei `S = 0` weglassen |
 | `apparent_power_va` | Zahl | VA, mindestens 0 | Gesamte Scheinleistung am Hausanschluss |
@@ -216,6 +221,51 @@ Beispiel zusätzlicher Felder (Auszug, kein vollständiger Request):
 Scheinleistung, Leistungsfaktor und Strom sind bewusst nicht erforderlich.
 Bei Einrichtung oder Änderung können beispielsweise `"battery_capacity": 10.2`
 und `"smartmeter_model": "Hersteller Modell"` im selben Request stehen.
+
+## Notstrom aktiv
+
+Im ersten Schritt wird ausschließlich aktiv/inaktiv/unbekannt übermittelt.
+Automatischer und manueller Inselbetrieb werden nicht unterschieden.
+`false` bestätigt keine vorhandene öffentliche Netzversorgung; auch ein Test
+oder manuelle Netztrennung kann `true` auslösen. `grid_available` und
+`grid_connection_status` gehören nicht zu dieser Erweiterung.
+
+`emergency_power_active` ist optional und abwärtskompatibel: `true` bedeutet
+Notstrom aktiv, `false` bedeutet Notstrom nicht aktiv. Fehlend oder `null`
+bedeutet unbekannt. Strings wie `"on"` oder `"false"` sowie die Zahlen 0/1
+werden mit HTTP 422 abgelehnt. Eine neue Messung ohne Angabe übernimmt keinen
+alten Notstromzustand. Die Idempotenz pro Standort und Zeitstempel bleibt bestehen;
+Zustandswechsel brauchen unterschiedliche Zeitstempel.
+
+Ein bekannter Boolean darf auch ohne gültige Spannungsmessung übertragen werden:
+alle drei Phasen erhalten dann `-1`. Ohne bekannten Notstromzustand muss weiterhin
+mindestens eine Phase gemessen sein. `0 V` bleibt ungültig. Bei `true` setzt der
+Server die Phasenspannungen auf `-1` und verwirft Frequenz, Netzleistung und
+Spannungs-/Frequenzstatistiken, damit Ersatzstrom nicht als öffentliche Netzspannung
+in Statistiken erscheint. Die Antwort enthält dann Spannungsstatus `unavailable`
+und Speicherempfehlung `none`. Speicher-SoC darf weiterhin übertragen werden.
+
+```json
+{
+  "observed_at": "2026-10-26T11:00:00Z",
+  "latitude": 52.5,
+  "longitude": 13.4,
+  "l1_v": -1,
+  "l2_v": -1,
+  "l3_v": -1,
+  "emergency_power_active": true
+}
+```
+
+Die Karten-API liefert `emergency_power_active` als Boolean oder `null`.
+Live gilt die neueste Messung; verspätete ältere Meldungen überschreiben sie nicht.
+In historischen 5-Minuten-Fenstern und Stundenaggregaten bedeutet `true`, dass
+mindestens eine Meldung im Zeitfenster Notstrom aktiv enthielt. Falls kein `true`
+vorliegt, gewinnt `false` vor unbekannt. Die bestehende Datenaufbewahrung gilt auch
+für diese Zustände. Das Symbol zeigt eine Clientmeldung, keine bestätigte regionale
+Netzstörung. Bei veralteten Meldungen ist der aktuelle Zustand unbekannt;
+fehlende Meldungen und ausgeschaltete Hardware beweisen keinen Stromausfall.
+Live-Meldungen benötigen weiter versorgte Messhardware, Client und Internet.
 
 ## Redispatch-Feedback
 
