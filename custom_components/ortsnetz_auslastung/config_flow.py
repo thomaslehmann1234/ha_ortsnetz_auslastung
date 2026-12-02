@@ -10,8 +10,14 @@ from homeassistant.helpers import selector
 from homeassistant.helpers import config_validation as cv
 
 from .const import CONF_API_URL, CONF_GRID_FREQUENCY_ENTITY, CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY, CONF_LATITUDE, CONF_LONGITUDE, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY, CONF_SMARTMETER_MODEL, DOMAIN
-from .const import ADDITIONAL_MEASUREMENT_UNITS, CONF_BATTERY_CAPACITY, OPTIONAL_MEASUREMENT_UNITS
+from .const import ADDITIONAL_MEASUREMENT_UNITS, CONF_BATTERY_CAPACITY, CONF_EMERGENCY_POWER_ENTITY, OPTIONAL_MEASUREMENT_UNITS
 from .smartmeters import SMARTMETER_MODELS
+from .const import (
+    CONF_EMERGENCY_POWER_ENABLED, CONF_EMERGENCY_POWER_ACTIVE_STATES,
+    CONF_EMERGENCY_POWER_INACTIVE_STATES, DEFAULT_EMERGENCY_ACTIVE_STATES,
+    DEFAULT_EMERGENCY_INACTIVE_STATES,
+)
+from .emergency import UNKNOWN_STATES, status_values
 
 PHASE_VOLTAGES_SECTION = "phase_voltages"
 ADDITIONAL_MEASUREMENTS_SECTION = "additional_measurements"
@@ -19,7 +25,7 @@ PHASE_FIELDS = (CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY)
 PHASE_NOT_MEASURED = "not_measured"
 OPTIONAL_FIELDS = (
     CONF_GRID_FREQUENCY_ENTITY, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY,
-    CONF_SMARTMETER_MODEL, CONF_BATTERY_CAPACITY,
+    CONF_SMARTMETER_MODEL, CONF_BATTERY_CAPACITY, CONF_EMERGENCY_POWER_ENTITY,
     *(f"{field}_entity" for field in OPTIONAL_MEASUREMENT_UNITS),
 )
 
@@ -74,6 +80,13 @@ def _validate_settings(data: dict) -> dict:
     model = data.get(CONF_SMARTMETER_MODEL)
     if model is not None and (not isinstance(model, str) or len(model) > 120):
         return {CONF_SMARTMETER_MODEL: "invalid_smartmeter_model"}
+    entity = data.get(CONF_EMERGENCY_POWER_ENTITY)
+    data[CONF_EMERGENCY_POWER_ENABLED] = bool(entity) and data.get(CONF_EMERGENCY_POWER_ENABLED, True)
+    if data[CONF_EMERGENCY_POWER_ENABLED] and entity.startswith("sensor."):
+        active = status_values(data.get(CONF_EMERGENCY_POWER_ACTIVE_STATES, DEFAULT_EMERGENCY_ACTIVE_STATES))
+        inactive = status_values(data.get(CONF_EMERGENCY_POWER_INACTIVE_STATES, DEFAULT_EMERGENCY_INACTIVE_STATES))
+        if not active or not inactive or active & inactive or (active | inactive) & UNKNOWN_STATES:
+            return {"base": "invalid_emergency_states"}
     return {}
 
 
@@ -105,6 +118,18 @@ def _settings_schema(hass, values: dict) -> vol.Schema:
         _required_field(CONF_API_URL, str, values, "https://www.ortsnetz-auslastung.de/v1/measurements"),
         (vol.Required(PHASE_VOLTAGES_SECTION), section(vol.Schema(phase_fields), {"collapsed": False})),
         _optional_field(CONF_GRID_FREQUENCY_ENTITY, entity_selector, values),
+        _required_field(CONF_EMERGENCY_POWER_ENABLED, selector.BooleanSelector(), values,
+                        bool(values.get(CONF_EMERGENCY_POWER_ENTITY))),
+        _optional_field(CONF_EMERGENCY_POWER_ENTITY, selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=["sensor", "binary_sensor"])), values),
+        _required_field(CONF_EMERGENCY_POWER_ACTIVE_STATES, selector.SelectSelector(
+            selector.SelectSelectorConfig(options=DEFAULT_EMERGENCY_ACTIVE_STATES,
+                multiple=True, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN)),
+            values, DEFAULT_EMERGENCY_ACTIVE_STATES),
+        _required_field(CONF_EMERGENCY_POWER_INACTIVE_STATES, selector.SelectSelector(
+            selector.SelectSelectorConfig(options=DEFAULT_EMERGENCY_INACTIVE_STATES,
+                multiple=True, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN)),
+            values, DEFAULT_EMERGENCY_INACTIVE_STATES),
         _optional_field("battery_soc_percent_entity", entity_selector, values),
         _optional_field(CONF_BATTERY_CAPACITY, selector.NumberSelector(selector.NumberSelectorConfig(
             min=0, max=150, step="any", unit_of_measurement="kWh", mode=selector.NumberSelectorMode.BOX,

@@ -10,6 +10,12 @@ CONF_PV_FORECAST_ENTITY = "pv_forecast_entity"
 CONF_SMARTMETER_MODEL = "smartmeter_model"
 CONF_GRID_FREQUENCY_ENTITY = "grid_frequency_entity"
 CONF_BATTERY_CAPACITY = "battery_capacity"
+CONF_EMERGENCY_POWER_ENTITY = "emergency_power_entity"
+CONF_EMERGENCY_POWER_ENABLED = "emergency_power_enabled"
+CONF_EMERGENCY_POWER_ACTIVE_STATES = "emergency_power_active_states"
+CONF_EMERGENCY_POWER_INACTIVE_STATES = "emergency_power_inactive_states"
+DEFAULT_EMERGENCY_ACTIVE_STATES = []
+DEFAULT_EMERGENCY_INACTIVE_STATES = []
 BASIC_MEASUREMENT_UNITS = {"battery_soc_percent": "%", "grid_power_w": "W"}
 ADDITIONAL_MEASUREMENT_UNITS = {
     "power_factor": "1",

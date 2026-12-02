@@ -8,6 +8,7 @@ Diese Anleitung richtet sich an Personen, die eine Home-Assistant-Instanz betreu
 - [Installation über HACS](#1-stabile-integration-über-hacs-herunterladen)
 - [Home Assistant neu starten](#2-home-assistant-neu-starten)
 - [Integration einrichten](#3-integration-einrichten)
+- [Notstrommeldungen](#notstrommeldungen)
 - [Minimum, Maximum und Durchschnitt](#minimum-maximum-und-durchschnitt)
 - [Prüfung und Fehlerbehebung](#prüfung-und-fehlerbehebung)
 - [API-Beschreibung](API.md)
@@ -82,6 +83,8 @@ Warte, bis Home Assistant wieder vollständig erreichbar ist.
    | PV-Forecast heute (kWh) | Optionaler Forecast-Sensor für den erwarteten PV-Ertrag des aktuellen Tages; wird nur mit konfigurierter Anlagengröße übertragen |
    | Smartmeter Hersteller / Typ | Optionales, durchsuchbares Dropdown mit freier Eingabe (maximal 120 Zeichen). Vorhandene eigene Einträge bleiben erhalten. Die Angabe wird nur im Adminbereich der Ortsnetz-Auslastung angezeigt. |
    | Netzfrequenz (Hz) | Optionaler Frequenz-Sensor des Smartmeters; Hz, mHz und kHz werden automatisch in Hz umgerechnet |
+   | [Notstromstatus übertragen](#notstrommeldungen) | Optionaler Schalter. Zum Senden einschalten. |
+   | Notstrom-Statussensor und Zustände | Optionaler `sensor` oder `binary_sensor`. Bei einem Statussensor die aktiven und inaktiven Zustände zuordnen. |
    | Batterie-Ladezustand / SOC (%) | Optionaler Sensor für den aktuellen Ladezustand, 0 bis 100 % |
    | Nutzbare Batteriekapazität (kWh) | Optional, 0 bis einschließlich 150 kWh; Dezimalwerte sind erlaubt. Tatsächliche nutzbare Kapazität eintragen, nicht den aktuellen Energieinhalt. Kein Wert ist vorbelegt. `0` ist ein gültiger Wert, ein leeres Feld entfernt die Angabe. |
    | Netzleistung gesamt (W) | Optionaler Sensor für die gesamte Wirkleistung am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung |
@@ -90,6 +93,28 @@ Warte, bis Home Assistant wieder vollständig erreichbar ist.
 5. Bestätige die Einrichtung.
 
 Die Smartmeter-Auswahl wird lokal mit der Integration ausgeliefert und benötigt keine Online-Abfrage. Grundlage ist die bereinigte Stromzähler-Liste der [Tasmota Smart Meter Descriptors](https://tasmota.github.io/docs/Smart-Meter-Interface/#smart-meter-descriptors), ergänzt um gängige PV-Smartmeter. Die Liste ist keine Kompatibilitätsgarantie: Entscheidend sind weiterhin die verfügbaren Spannungs-Sensoren am Hausanschluss. Nicht gelistete Modelle können direkt im selben Feld eingegeben werden; das Feld darf auch leer bleiben.
+
+### Notstrommeldungen
+
+Wähle unter **Konfigurieren** den passenden Statussensor und schalte **Notstromstatus übertragen** ein. Bei neuen Einträgen ist der Schalter zunächst aus. Beim Ausschalten bleiben Sensor und Zustandszuordnungen gespeichert.
+
+- Ein `binary_sensor` meldet bei `on` aktiven und bei `off` inaktiven Notstrom. Für einen `sensor` ordnest du mindestens einen aktiven und einen inaktiven Zustand zu. Unbekannte, nicht verfügbare oder nicht zugeordnete Zustände gelten als unbekannt.
+- Die Integration sendet den Status im Fünf-Minuten-Takt und zusätzlich sofort bei einem Zustandswechsel. Eine Statusmeldung ist auch bei ausgefallenen Spannungssensoren möglich. Bei aktivem Notstrom setzt sie die drei Phasenwerte auf `-1` und lässt Netzfrequenz und Netzleistung weg.
+- Die öffentliche Karte zeigt aktive Notstrommeldungen mit einem durchgestrichenen Stecker. Das Symbol zeigt auch manuell ausgelösten Inselbetrieb an. **Jetzt** lädt die aktuellen Meldungen sofort. Home Assistant und die Internetverbindung müssen für die Übertragung verfügbar sein.
+
+#### Beispiel für Sigenergy
+
+Wähle **Grid connection status** und prüfe die tatsächlichen Werte unter **Entwicklerwerkzeuge → Zustände**. Die Schreibweise hängt von der installierten Sigenergy-Integration ab.
+
+| Zuordnung | Mögliche Sensorwerte |
+| --- | --- |
+| Notstrom aktiv, manuell | `Off Grid (Manual)` oder `off_grid_manual` |
+| Notstrom aktiv, automatisch | `Off Grid (Auto)` oder `off_grid_auto` |
+| Notstrom nicht aktiv | `On grid` oder `on_grid` |
+
+Beide Inselbetriebsarten melden denselben Status. Die [API-Beschreibung](API.md#notstrom-aktiv) erläutert die übertragenen Werte.
+
+### Weitere Messfelder
 
 SOC, Batteriekapazität und Netzleistung sind für alle Nutzer direkt sichtbar und ausdrücklich optional. Die übrigen neuen Angaben stehen im standardmäßig eingeklappten Bereich **Weitere Messfelder (optional)**. Dieser lässt sich bei der Einrichtung und später unter **Konfigurieren** aufklappen:
 
@@ -184,6 +209,8 @@ Auch die Phasenattribute `L1`, `L2` und `L3` liefern jetzt `normal`, `warning` o
 ## Datenschutz
 
 Die Integration übermittelt Koordinaten, Zeitstempel, die drei Spannungswerte, Netzfrequenz sowie Angaben zu PV-Anlage und Forecast. Nur bei entsprechender Konfiguration kommen SOC, Batteriekapazität, Netzleistung und die weiteren Messfelder hinzu. Optional wird Hersteller und Typ des Smartmeters übertragen. Die öffentliche Karte zeigt Koordinaten nur gerastert mit etwa 100 Metern Genauigkeit. Die Integration sendet die eingetragenen Koordinaten jedoch ungerundet an den Server; die Rasterung betrifft nur die öffentliche Karte. Verwende bei Bedarf die überschreibbaren Koordinaten, um einen alternativen Standort zu senden.
+
+Wenn du die Notstromübertragung einschaltest, wird der gemeldete Status am Messpunkt auf der öffentlichen Karte sichtbar.
 
 ## Projekt unterstützen
 

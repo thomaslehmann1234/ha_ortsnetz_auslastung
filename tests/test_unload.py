@@ -35,11 +35,18 @@ async def _setup(hass, aioclient_mock, status=200, *, started=True, **extra_data
     return entry
 
 
-async def test_first_measurement_waits_for_started_and_includes_late_sensors(hass, aioclient_mock):
+@pytest.mark.parametrize("backup_sensor", [False, True])
+async def test_first_measurement_waits_for_started_and_includes_late_sensors(hass, aioclient_mock, backup_sensor):
+    extra = {"emergency_power_entity": "binary_sensor.backup_power"} if backup_sensor else {}
     await _setup(hass, aioclient_mock, started=False,
                  grid_power_w_entity="sensor.grid_power", pv_forecast_entity="sensor.forecast",
-                 plant_capacity_kwp=10)
+                 plant_capacity_kwp=10, **extra)
     assert aioclient_mock.call_count == 0
+    if backup_sensor:
+        for state in ("on", "off"):
+            hass.states.async_set("binary_sensor.backup_power", state)
+            await hass.async_block_till_done()
+            assert aioclient_mock.call_count == 0
     hass.bus.async_fire(EVENT_HOMEASSISTANT_START)
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=6))
     await hass.async_block_till_done()
@@ -54,6 +61,8 @@ async def test_first_measurement_waits_for_started_and_includes_late_sensors(has
         await asyncio.sleep(0)
     assert aioclient_mock.call_count == 1
     payload = aioclient_mock.mock_calls[0][2]
+    if backup_sensor:
+        assert payload["emergency_power_active"] is False
     assert payload["grid_power_w"] == -1500
     assert payload["pv_forecast_kwh"] == 12.5
     assert (payload["l1_v"], payload["l2_v"], payload["l3_v"]) == (230, 230, 230)

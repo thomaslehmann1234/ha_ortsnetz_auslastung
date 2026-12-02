@@ -41,12 +41,20 @@
           "pv_forecast_entity": "PV forecast today (kWh) – optional, requires PV system size",
           "smartmeter_model": "Smart meter manufacturer / model – optional",
           "latitude": "Latitude",
-          "longitude": "Longitude"
+          "longitude": "Longitude",
+          "emergency_power_enabled": "Send emergency-power status",
+          "emergency_power_entity": "Emergency-power status sensor – optional",
+          "emergency_power_active_states": "States: emergency power active",
+          "emergency_power_inactive_states": "States: emergency power inactive"
         },
         "data_description": {
           "smartmeter_model": "Select a model or enter your own name (maximum 120 characters). Optional; the list does not guarantee compatibility.",
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
-          "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power."
+          "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",
+          "emergency_power_enabled": "Disabling stops uploads of this field and its event listener. The sensor and mappings remain saved for later use.",
+          "emergency_power_entity": "Select a status sensor or binary sensor. Map actual HA states below for status sensors. Binary sensors use on/off. No selection means no reporting.",
+          "emergency_power_active_states": "No presets. Enter exact sensor states for active backup power; multiple values are allowed. Only used for status sensors.",
+          "emergency_power_inactive_states": "No presets. Enter confirmed inactive states. All other states remain unknown, as do unknown/unavailable. The client and internet must keep working."
         },
         "sections": {
           "phase_voltages": {
@@ -89,7 +97,8 @@
       "no_measured_phase": "At least one phase must be assigned to a voltage sensor.",
       "invalid_smartmeter_model": "Use at most 120 characters for the manufacturer and model.",
       "invalid_api_url": "Enter a valid HTTPS URL.",
-      "invalid_battery_capacity": "Enter a valid battery capacity between 0 and 150 kWh (inclusive)."
+      "invalid_battery_capacity": "Enter a valid battery capacity between 0 and 150 kWh (inclusive).",
+      "invalid_emergency_states": "Assign at least one active and inactive state. Values must not overlap or be empty, unknown or unavailable."
     }
   },
   "options": {
@@ -107,12 +116,20 @@
           "pv_forecast_entity": "PV forecast today (kWh) – optional, requires PV system size",
           "smartmeter_model": "Smart meter manufacturer / model – optional",
           "latitude": "Latitude",
-          "longitude": "Longitude"
+          "longitude": "Longitude",
+          "emergency_power_enabled": "Send emergency-power status",
+          "emergency_power_entity": "Emergency-power status sensor – optional",
+          "emergency_power_active_states": "States: emergency power active",
+          "emergency_power_inactive_states": "States: emergency power inactive"
         },
         "data_description": {
           "smartmeter_model": "Select a model or enter your own name (maximum 120 characters). Optional; the list does not guarantee compatibility.",
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
-          "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power."
+          "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",
+          "emergency_power_enabled": "Disabling stops uploads of this field and its event listener. The sensor and mappings remain saved for later use.",
+          "emergency_power_entity": "Select a status sensor or binary sensor. Map actual HA states below for status sensors. Binary sensors use on/off. No selection means no reporting.",
+          "emergency_power_active_states": "No presets. Enter exact sensor states for active backup power; multiple values are allowed. Only used for status sensors.",
+          "emergency_power_inactive_states": "No presets. Enter confirmed inactive states. All other states remain unknown, as do unknown/unavailable. The client and internet must keep working."
         },
         "sections": {
           "phase_voltages": {
@@ -155,7 +172,8 @@
       "no_measured_phase": "At least one phase must be assigned to a voltage sensor.",
       "invalid_smartmeter_model": "Use at most 120 characters for the manufacturer and model.",
       "invalid_api_url": "Enter a valid HTTPS URL.",
-      "invalid_battery_capacity": "Enter a valid battery capacity between 0 and 150 kWh (inclusive)."
+      "invalid_battery_capacity": "Enter a valid battery capacity between 0 and 150 kWh (inclusive).",
+      "invalid_emergency_states": "Assign at least one active and inactive state. Values must not overlap or be empty, unknown or unavailable."
     }
   }
 }

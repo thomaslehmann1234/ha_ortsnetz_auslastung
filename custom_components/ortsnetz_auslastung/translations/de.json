@@ -41,12 +41,20 @@
           "pv_forecast_entity": "PV-Forecast heute (kWh) – optional, benötigt Anlagengröße",
           "smartmeter_model": "Smartmeter Hersteller / Typ – optional",
           "latitude": "Breitengrad",
-          "longitude": "Längengrad"
+          "longitude": "Längengrad",
+          "emergency_power_enabled": "Notstromstatus übertragen",
+          "emergency_power_entity": "Notstrom-Statussensor – optional",
+          "emergency_power_active_states": "Zustände: Notstrom aktiv",
+          "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
         "data_description": {
           "smartmeter_model": "Modell auswählen oder eigenen Namen eingeben (maximal 120 Zeichen). Optional; die Liste ist keine Kompatibilitätsgarantie.",
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
-          "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen."
+          "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
+          "emergency_power_enabled": "Ausschalten stoppt die Übertragung und Ereignisüberwachung. Sensor und Zuordnung bleiben für eine spätere Aktivierung gespeichert.",
+          "emergency_power_entity": "Statussensor oder Binärsensor auswählen. Bei Statussensoren die tatsächlichen HA-Zustände unten zuordnen. Binärsensoren verwenden on/off. Ohne Auswahl wird nichts übertragen.",
+          "emergency_power_active_states": "Keine Vorbelegung. Exakte Sensorzustände für aktiven Notstrom eintragen; mehrere Werte sind möglich. Nur für Statussensoren.",
+          "emergency_power_inactive_states": "Keine Vorbelegung. Bestätigte Zustände für nicht aktiven Notstrom eintragen. Alle anderen Zustände bleiben unbekannt, ebenso unknown/unavailable. Client und Internet müssen weiter funktionieren."
         },
         "sections": {
           "phase_voltages": {
@@ -89,7 +97,8 @@
       "no_measured_phase": "Mindestens eine Phase muss einem Spannungs-Sensor zugeordnet sein.",
       "invalid_smartmeter_model": "Verwende höchstens 120 Zeichen für Hersteller und Modell.",
       "invalid_api_url": "Gib eine gültige HTTPS-Adresse ein.",
-      "invalid_battery_capacity": "Trage eine gültige Batteriekapazität von 0 bis einschließlich 150 kWh ein."
+      "invalid_battery_capacity": "Trage eine gültige Batteriekapazität von 0 bis einschließlich 150 kWh ein.",
+      "invalid_emergency_states": "Ordne mindestens je einen aktiven und inaktiven Zustand zu. Werte dürfen sich nicht überschneiden; leere, unknown- und unavailable-Werte sind nicht erlaubt."
     }
   },
   "options": {
@@ -107,12 +116,20 @@
           "pv_forecast_entity": "PV-Forecast heute (kWh) – optional, benötigt Anlagengröße",
           "smartmeter_model": "Smartmeter Hersteller / Typ – optional",
           "latitude": "Breitengrad",
-          "longitude": "Längengrad"
+          "longitude": "Längengrad",
+          "emergency_power_enabled": "Notstromstatus übertragen",
+          "emergency_power_entity": "Notstrom-Statussensor – optional",
+          "emergency_power_active_states": "Zustände: Notstrom aktiv",
+          "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
         "data_description": {
           "smartmeter_model": "Modell auswählen oder eigenen Namen eingeben (maximal 120 Zeichen). Optional; die Liste ist keine Kompatibilitätsgarantie.",
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
-          "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen."
+          "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
+          "emergency_power_enabled": "Ausschalten stoppt die Übertragung und Ereignisüberwachung. Sensor und Zuordnung bleiben für eine spätere Aktivierung gespeichert.",
+          "emergency_power_entity": "Statussensor oder Binärsensor auswählen. Bei Statussensoren die tatsächlichen HA-Zustände unten zuordnen. Binärsensoren verwenden on/off. Ohne Auswahl wird nichts übertragen.",
+          "emergency_power_active_states": "Keine Vorbelegung. Exakte Sensorzustände für aktiven Notstrom eintragen; mehrere Werte sind möglich. Nur für Statussensoren.",
+          "emergency_power_inactive_states": "Keine Vorbelegung. Bestätigte Zustände für nicht aktiven Notstrom eintragen. Alle anderen Zustände bleiben unbekannt, ebenso unknown/unavailable. Client und Internet müssen weiter funktionieren."
         },
         "sections": {
           "phase_voltages": {
@@ -155,7 +172,8 @@
       "no_measured_phase": "Mindestens eine Phase muss einem Spannungs-Sensor zugeordnet sein.",
       "invalid_smartmeter_model": "Verwende höchstens 120 Zeichen für Hersteller und Modell.",
       "invalid_api_url": "Gib eine gültige HTTPS-Adresse ein.",
-      "invalid_battery_capacity": "Trage eine gültige Batteriekapazität von 0 bis einschließlich 150 kWh ein."
+      "invalid_battery_capacity": "Trage eine gültige Batteriekapazität von 0 bis einschließlich 150 kWh ein.",
+      "invalid_emergency_states": "Ordne mindestens je einen aktiven und inaktiven Zustand zu. Werte dürfen sich nicht überschneiden; leere, unknown- und unavailable-Werte sind nicht erlaubt."
     }
   }
 }
