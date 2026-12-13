@@ -222,6 +222,43 @@ Scheinleistung, Leistungsfaktor und Strom sind bewusst nicht erforderlich.
 Bei Einrichtung oder Änderung können beispielsweise `"battery_capacity": 10.2`
 und `"smartmeter_model": "Hersteller Modell"` im selben Request stehen.
 
+## Optionale Veröffentlichung von Batterie- und Netzdaten
+
+`POST /v1/measurements` akzeptiert das optionale JSON-Feld `publish_energy_data`.
+Die Freigabe gilt für den Messpunkt und für `battery_capacity` (kWh),
+`battery_soc_percent` (%) und `grid_power_w` (W). Der Endpunkt bleibt derselbe.
+
+| Wert | Wirkung |
+| --- | --- |
+| `true` | Gibt die Messung für die aktuelle Freigabeperiode am öffentlichen Messpunkt frei. Sende `true` mit jeder Messung, deren Energiewerte veröffentlicht werden sollen. |
+| `false` oder `null` | Widerruft die Freigabe und blendet auch den bisher veröffentlichten Verlauf am Messpunkt aus. |
+| Feld fehlt | Behält die gespeicherte Freigabe bei. Die Energiewerte dieser Messung bleiben am Messpunkt verborgen. |
+
+Vor der ersten Zustimmung sind die Energiedaten am Messpunkt verborgen. Nach
+einem Widerruf beginnt eine erneute Freigabe mit neuen Messungen; ältere Daten
+werden dadurch nicht erneut sichtbar. Verzögert eintreffende ältere Uploads
+überschreiben keine neuere Entscheidung. Die Messwerte fließen weiterhin in
+die standortübergreifende Statistik ein.
+
+Beispiel für die Option (Auszug aus einer regulären Messung):
+
+```json
+{
+  "publish_energy_data": true,
+  "battery_capacity": 13.5,
+  "battery_soc_percent": 62.5,
+  "grid_power_w": -1200
+}
+```
+
+`GET /v1/map/points` kann `has_battery: true` und die freigegebene
+`battery_capacity` liefern. `GET /v1/map/sources/{public_id}/history` liefert
+`battery_soc_percent` und `grid_power_w` nur für ausdrücklich freigegebene
+Rohmessungen im 24-Stunden-Fenster. Positives `grid_power_w` ist Netzbezug,
+negatives Einspeisung. Fehlende Werte werden weggelassen; 0 bleibt ein
+gültiger Messwert. Die Kapazität ist eine Standortangabe in kWh. Mit Freigabe
+kann sie wie bisher durch `battery_capacity: null` gelöscht werden.
+
 ## Notstrom aktiv
 
 Im ersten Schritt wird ausschließlich aktiv/inaktiv/unbekannt übermittelt.
