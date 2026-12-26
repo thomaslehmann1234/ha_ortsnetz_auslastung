@@ -1,12 +1,12 @@
 # Ortsnetz-Auslastung für Home-Assistant-Admins
 
-Diese Anleitung richtet sich an Personen, die eine Home-Assistant-Instanz betreuen. Die HACS-Integration sendet die gemessenen Phasenspannungen und den Standort deiner Instanz an die Ortsnetz-Auslastung-API. Optional lassen sich unter anderem Minimum, Maximum und Durchschnitt der Phasenspannungen und der Netzfrequenz übertragen. Die erste Messung erfolgt nach dem vollständigen Start von Home Assistant, danach alle fünf Minuten.
+Diese Anleitung richtet sich an Personen, die eine Home-Assistant-Instanz betreuen. Die Integration sendet die gemessenen Phasenspannungen und den Standort deiner Instanz an die Ortsnetz-Auslastung-API. Optional lassen sich unter anderem Minimum, Maximum und Durchschnitt der Phasenspannungen und der Netzfrequenz übertragen. Die erste Messung erfolgt nach dem vollständigen Start von Home Assistant, danach alle fünf Minuten.
 
 ## Inhalt
 
 - [Voraussetzungen](#voraussetzungen)
-- [Installation über HACS](#1-stabile-integration-über-hacs-herunterladen)
-- [Home Assistant neu starten](#2-home-assistant-neu-starten)
+- [Installation über den Marketplace](#1-stabile-integration-über-den-marketplace-installieren)
+- [Ältere Home-Assistant-Versionen bis 2026.10 (HACS)](#2-ältere-home-assistant-versionen-bis-202610-hacs)
 - [Integration einrichten](#3-integration-einrichten)
 - [Notstrommeldungen](#notstrommeldungen)
 - [Minimum, Maximum und Durchschnitt](#minimum-maximum-und-durchschnitt)
@@ -21,7 +21,7 @@ Für eine Karte der öffentlichen Messpunkte steht zusätzlich das Community-Pro
 
 ## Voraussetzungen
 
-- Home Assistant mit installiertem [HACS](https://hacs.xyz/)
+- Home Assistant. Ab Version 2026.11 ist der Marketplace integriert; für ältere Versionen bis 2026.10 wird [HACS](https://hacs.xyz/) benötigt.
 - Mindestens eine numerische `sensor`-Entität für eine gemessene Phase; Spannungswerte mit kompatibler Einheit, z. B. `229.8 V` oder `229800 mV`. Nicht gemessene Phasen bleiben leer oder erhalten direkt `-1`.
 
 Beim Einrichten legt die Integration zusätzlich die Entitäten **Netzspannungsstatus** und **Batteriespeicherempfehlung** an; ihre Werte erscheinen nach der ersten erfolgreichen Übertragung. Der Netzspannungsstatus ist der jeweils schlechteste Phasenstatus (`Normal`, `Warnung` oder `Kritisch`); die Attribute `L1`, `L2` und `L3` zeigen die Einzelbewertungen. Die Batteriespeicherempfehlung ist bei Überspannung `Laden`, bei Unterspannung `Entladen` und bei normaler Spannung `Keine Aktion`. Bei gleichzeitiger Über- und Unterspannung hat `Entladen` Vorrang. Beide Werte kommen in der Antwort der bestehenden Messübertragung zurück und erzeugen keinen zusätzlichen API-Aufruf. Schlägt eine Übertragung auch im zweiten Versuch fehl oder wird sie wegen eines fehlenden oder unplausiblen Spannungswerts übersprungen, sind beide Entitäten nicht verfügbar, bis die API wieder einen gültigen Wert liefert.
@@ -38,33 +38,33 @@ Für jede Phase kannst du einen Spannungs-Sensor auswählen oder direkt `-1` ein
 
 > **Wichtig:** Wähle für L1, L2 und L3 immer die Spannungs-Sensoren des Smartmeters deiner PV-Anlage aus. Wähle auch die Netzfrequenz bevorzugt vom selben Smartmeter. Andere Spannungs- oder Frequenzwerte, etwa von Steckdosen, Wechselrichtern oder einzelnen Geräten, bilden die Netzqualität am Anschluss nicht zuverlässig ab und dürfen nicht verwendet werden.
 
-## 1. Stabile Integration über HACS herunterladen
+## 1. Stabile Integration über den Marketplace installieren
 
-Die stabile Integration ist für den regulären Einsatz empfohlen und im HACS-Standardkatalog verfügbar. Ein benutzerdefiniertes Repository ist nicht erforderlich.
+Die stabile Integration ist für den regulären Einsatz empfohlen und im Katalog des Marketplace verfügbar. Ein benutzerdefiniertes Repository ist nicht erforderlich. Der [Marketplace](https://www.home-assistant.io/integrations/marketplace/) ist seit Version 2026.11 fester Bestandteil von Home Assistant; HACS muss dafür nicht mehr installiert werden.
 
-[![Stabile Integration in HACS öffnen.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomaslehmann1234&repository=ha_ortsnetz_auslastung&category=integration)
+[![Stabile Integration im Marketplace öffnen.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomaslehmann1234&repository=ha_ortsnetz_auslastung&category=integration)
 
-Mit dem Button öffnest du die stabile Integration direkt in HACS. Alternativ manuell:
+Mit dem Button öffnest du die stabile Integration direkt im Marketplace. Alternativ manuell:
+
+1. Öffne **Einstellungen → Marketplace**.
+2. Suche nach **Ortsnetz-Auslastung**.
+3. Öffne die Integration und wähle **Installieren**.
+
+Beim ersten Öffnen zeigt der Marketplace einen Hinweis zu Inhalten aus der Community; bestätige ihn, um Inhalte installieren zu können. Danach öffnet Home Assistant direkt die Einrichtung der Integration. Ein Neustart ist für die erstmalige Installation nicht erforderlich. Nach einem Update der Integration musst du Home Assistant neu starten; Home Assistant weist dich darauf hin.
+
+Bestehende Installationen werden beim Update von HACS auf Home Assistant 2026.11 automatisch übernommen. Konfiguration und Entitäten bleiben erhalten.
+
+Das separate [Beta-Repository](https://github.com/thomaslehmann1234/ha_ortsnetz_auslastung_beta) dient ausschließlich zum Testen kommender Änderungen. Stable und Beta können nicht gleichzeitig in derselben Home-Assistant-Instanz installiert sein.
+
+## 2. Ältere Home-Assistant-Versionen bis 2026.10 (HACS)
+
+Home Assistant 2026.10 und älter enthalten den Marketplace noch nicht. Dort installierst du die stabile Integration weiterhin über [HACS](https://hacs.xyz/). Der Button aus Abschnitt 1 funktioniert auch dort.
 
 1. Öffne **HACS** in Home Assistant.
 2. Suche nach **Ortsnetz-Auslastung**.
 3. Öffne die Integration und wähle **Herunterladen**.
-
-Starte anschließend Home Assistant neu und richte die Integration wie unten beschrieben unter **Einstellungen → Geräte & Dienste** ein.
-
-Bestehende Installationen müssen wegen der Aufnahme in den HACS-Standardkatalog weder entfernt noch neu eingerichtet werden. Konfiguration und Entitäten bleiben erhalten.
-
-Das separate [Beta-Repository](https://github.com/thomaslehmann1234/ha_ortsnetz_auslastung_beta) dient ausschließlich zum Testen kommender Änderungen. Stable und Beta können nicht gleichzeitig in derselben Home-Assistant-Instanz installiert sein.
-
-## 2. Home Assistant neu starten
-
-Nach dem Download ist ein Neustart erforderlich:
-
-1. Öffne **Einstellungen → System**.
-2. Wähle oben rechts das Ein/Aus-Menü.
-3. Wähle **Home Assistant neu starten** und bestätige.
-
-Warte, bis Home Assistant wieder vollständig erreichbar ist.
+4. Öffne **Einstellungen → System**, wähle oben rechts das Ein/Aus-Menü und dann **Home Assistant neu starten**. Bestätige den Neustart und warte, bis Home Assistant wieder vollständig erreichbar ist.
+5. Fahre mit dem [Einrichten](#3-integration-einrichten) fort.
 
 ## 3. Integration einrichten
 
