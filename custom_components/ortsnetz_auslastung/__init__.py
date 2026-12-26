@@ -23,7 +23,7 @@ from homeassistant.util.unit_conversion import (
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_API_URL, CONF_GRID_FREQUENCY_ENTITY, CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY, CONF_LATITUDE, CONF_LONGITUDE, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY, CONF_SMARTMETER_MODEL, DOMAIN, MAX_PHASE_VOLTAGE_V, MIN_PHASE_VOLTAGE_V, PLATFORMS, status_signal, storage_recommendation_signal
-from .const import CONF_BATTERY_CAPACITY, OPTIONAL_MEASUREMENT_UNITS
+from .const import CONF_BATTERY_CAPACITY, CONF_PUBLISH_ENERGY_DATA, OPTIONAL_MEASUREMENT_UNITS
 from .emergency import emergency_entity, emergency_status
 
 _LOGGER = logging.getLogger(__name__)
@@ -187,6 +187,8 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
     }
     if entity_id:
         payload["emergency_power_active"] = emergency
+    if CONF_PUBLISH_ENERGY_DATA in data:
+        payload[CONF_PUBLISH_ENERGY_DATA] = data[CONF_PUBLISH_ENERGY_DATA] is True
     capacity_kwp = data.get(CONF_PLANT_CAPACITY_KWP)
     if CONF_PLANT_CAPACITY_KWP in data:
         payload[CONF_PLANT_CAPACITY_KWP] = capacity_kwp

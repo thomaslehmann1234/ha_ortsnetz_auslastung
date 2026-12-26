@@ -33,6 +33,7 @@
         "description": "Select at least one voltage sensor and the target API. Leave unmeasured phases empty or enter -1.",
         "data": {
           "api_url": "API URL",
+          "publish_energy_data": "Publish battery and grid power data at this map point",
           "grid_frequency_entity": "Grid frequency (Hz) – optional",
           "battery_soc_percent_entity": "Battery state of charge / SOC (%) – optional",
           "battery_capacity": "Usable battery capacity (kWh) – optional",
@@ -48,6 +49,7 @@
           "emergency_power_inactive_states": "States: emergency power inactive"
         },
         "data_description": {
+          "publish_energy_data": "Shows battery capacity, state of charge, grid import and export on the public map. Turning this off also hides the point's history for these values.",
           "smartmeter_model": "Select a model or enter your own name (maximum 120 characters). Optional; the list does not guarantee compatibility.",
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
           "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",
@@ -108,6 +110,7 @@
         "description": "Change transmission and sensor settings.",
         "data": {
           "api_url": "API URL",
+          "publish_energy_data": "Publish battery and grid power data at this map point",
           "grid_frequency_entity": "Grid frequency (Hz) – optional",
           "battery_soc_percent_entity": "Battery state of charge / SOC (%) – optional",
           "battery_capacity": "Usable battery capacity (kWh) – optional",
@@ -123,6 +126,7 @@
           "emergency_power_inactive_states": "States: emergency power inactive"
         },
         "data_description": {
+          "publish_energy_data": "Shows battery capacity, state of charge, grid import and export on the public map. Turning this off also hides the point's history for these values.",
           "smartmeter_model": "Select a model or enter your own name (maximum 120 characters). Optional; the list does not guarantee compatibility.",
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
           "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",

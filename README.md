@@ -82,6 +82,7 @@ Warte, bis Home Assistant wieder vollständig erreichbar ist.
    | Anlagengröße (kWp) | Optional, für die Forecast-Übertragung erforderlich. Tatsächlich installierte Nennleistung der PV-Anlage in Kilowatt-Peak, z. B. `9.8` mit Punkt als Trenner. |
    | PV-Forecast heute (kWh) | Optionaler Forecast-Sensor für den erwarteten PV-Ertrag des aktuellen Tages; wird nur mit konfigurierter Anlagengröße übertragen |
    | Smartmeter Hersteller / Typ | Optionales, durchsuchbares Dropdown mit freier Eingabe (maximal 120 Zeichen). Vorhandene eigene Einträge bleiben erhalten. Die Angabe wird nur im Adminbereich der Ortsnetz-Auslastung angezeigt. |
+   | **Publish battery and grid power at the measurement point** | Off by default. See [Publish energy data](docs/energy-data-publication.md). |
    | Netzfrequenz (Hz) | Optionaler Frequenz-Sensor des Smartmeters; Hz, mHz und kHz werden automatisch in Hz umgerechnet |
    | [Notstromstatus übertragen](#notstrommeldungen) | Optionaler Schalter. Zum Senden einschalten. |
    | Notstrom-Statussensor und Zustände | Optionaler `sensor` oder `binary_sensor`. Bei einem Statussensor die aktiven und inaktiven Zustände zuordnen. |

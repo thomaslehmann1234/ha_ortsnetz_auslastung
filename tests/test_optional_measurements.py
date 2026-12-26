@@ -62,6 +62,33 @@ async def test_standard_fields_visible_and_additional_section_collapsed(hass):
     assert not set(additional.schema.schema) & set(fields)
 
 
+async def test_publication_switch_default_and_options_are_sent(hass, aioclient_mock):
+    entry = _entry(hass, STANDARD, capacity=13.5)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    schema = result["data_schema"].schema
+    fields = list(schema)
+    switch = fields[fields.index("publish_energy_data")]
+    assert switch.default() is False
+    assert fields.index(switch) + 1 == fields.index("grid_frequency_entity")
+    legacy = await _payload(hass, aioclient_mock, entry)
+    assert "publish_energy_data" not in legacy
+
+    for enabled in (True, False):
+        options = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(options["flow_id"], {
+            "api_url": URL, "phase_voltages": PHASES, "publish_energy_data": enabled,
+            "battery_capacity": 13.5, "battery_soc_percent_entity": "sensor.battery_soc_percent",
+            "grid_power_w_entity": "sensor.grid_power_w",
+        })
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        aioclient_mock.clear_requests()
+        current = await _payload(hass, aioclient_mock, entry)
+        assert current["publish_energy_data"] is enabled
+        assert current["battery_capacity"] == 13.5
+        assert current["battery_soc_percent"] == 0
+        assert current["grid_power_w"] == -1250
+
+
 async def test_configuration_can_be_rendered_by_the_frontend(hass):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     rendered = FlowManagerIndexView(hass.config_entries.flow)._prepare_result_json(result)

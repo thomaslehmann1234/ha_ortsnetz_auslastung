@@ -33,6 +33,7 @@
         "description": "Wähle mindestens einen Spannungs-Sensor und die Ziel-API. Nicht gemessene Phasen können leer bleiben oder -1 erhalten.",
         "data": {
           "api_url": "API-Adresse",
+          "publish_energy_data": "Batterie und Netzleistung am Messpunkt veröffentlichen",
           "grid_frequency_entity": "Netzfrequenz (Hz) – optional",
           "battery_soc_percent_entity": "Batterie-Ladezustand / SOC (%) – optional",
           "battery_capacity": "Nutzbare Batteriekapazität (kWh) – optional",
@@ -48,6 +49,7 @@
           "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
         "data_description": {
+          "publish_energy_data": "Zeigt Batteriekapazität, Ladezustand sowie Netzbezug und Einspeisung auf der öffentlichen Karte. Das Ausschalten blendet auch den Verlauf am Messpunkt aus.",
           "smartmeter_model": "Modell auswählen oder eigenen Namen eingeben (maximal 120 Zeichen). Optional; die Liste ist keine Kompatibilitätsgarantie.",
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
           "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
@@ -108,6 +110,7 @@
         "description": "Ändere die Übertragungs- und Sensor-Einstellungen.",
         "data": {
           "api_url": "API-Adresse",
+          "publish_energy_data": "Batterie und Netzleistung am Messpunkt veröffentlichen",
           "grid_frequency_entity": "Netzfrequenz (Hz) – optional",
           "battery_soc_percent_entity": "Batterie-Ladezustand / SOC (%) – optional",
           "battery_capacity": "Nutzbare Batteriekapazität (kWh) – optional",
@@ -123,6 +126,7 @@
           "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
         "data_description": {
+          "publish_energy_data": "Zeigt Batteriekapazität, Ladezustand sowie Netzbezug und Einspeisung auf der öffentlichen Karte. Das Ausschalten blendet auch den Verlauf am Messpunkt aus.",
           "smartmeter_model": "Modell auswählen oder eigenen Namen eingeben (maximal 120 Zeichen). Optional; die Liste ist keine Kompatibilitätsgarantie.",
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
           "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
