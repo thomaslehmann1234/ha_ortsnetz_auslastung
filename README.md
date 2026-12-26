@@ -133,6 +133,34 @@ Alle zusätzlichen Messfelder können leer bleiben. Die Integration liest nur di
 
 Für jede Phase L1, L2 und L3 sowie für die Netzfrequenz gibt es drei optionale Statistikfelder. **Durchschnitt**, **Mittelwert** und die englische Beschriftung **Mean** bezeichnen hier denselben Wert; das API-Feld endet auf `_avg`.
 
+Dieses Beispiel für die `configuration.yaml` berechnet Minimum, Maximum und Mittelwert für L1 über die letzten fünf Minuten. Ersetze `sensor.spannung_l1` durch deinen Spannungssensor.
+
+```yaml
+sensor:
+  - platform: statistics
+    name: "Spannung L1 Minimum 5 min"
+    entity_id: sensor.spannung_l1
+    state_characteristic: value_min
+    max_age:
+      minutes: 5
+
+  - platform: statistics
+    name: "Spannung L1 Maximum 5 min"
+    entity_id: sensor.spannung_l1
+    state_characteristic: value_max
+    max_age:
+      minutes: 5
+
+  - platform: statistics
+    name: "Spannung L1 Mittelwert 5 min"
+    entity_id: sensor.spannung_l1
+    state_characteristic: mean
+    max_age:
+      minutes: 5
+```
+
+Füge die drei Listeneinträge unter einem bestehenden `sensor:` ein. Bei `sensor: !include sensors.yaml` kommen die Einträge ab `- platform` in die `sensors.yaml`. Für L2, L3 und Netzfrequenz verwende jeweils eigene Namen und den passenden Quellsensor. [Issue #70](https://github.com/thomaslehmann1234/datenerfassung-ortsnetz-auslastung/issues/70)
+
 1. Öffne bei der Einrichtung oder unter **Einstellungen → Geräte & Dienste → Ortsnetz-Auslastung → Konfigurieren** den Bereich **Weitere Messfelder (optional)**.
 2. Ordne jedem gewünschten Minimum-, Maximum- und Mittelwert-Feld einen vorhandenen Statistiksensor zu.
 3. Speichere die Konfiguration. Die Werte werden mit der nächsten gültigen Messung übertragen.
