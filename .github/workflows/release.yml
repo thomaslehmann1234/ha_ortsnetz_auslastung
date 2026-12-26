@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'custom_components/ortsnetz_auslastung/manifest.json'
+      - 'requirements_test.txt'
   workflow_dispatch:
 
 permissions:

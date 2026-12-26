@@ -21,6 +21,7 @@ def test_release_requires_all_checks_for_the_same_commit():
     assert workflow["permissions"] == {"contents": "read"}
     assert "workflow_dispatch" in workflow["on"]
     assert workflow["on"]["push"]["branches"] == ["main"]
+    assert "requirements_test.txt" in workflow["on"]["push"]["paths"]
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     release = workflow["jobs"]["release"]
     assert release["needs"] == ["tests", "hassfest", "hacs"]
