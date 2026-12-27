@@ -7,10 +7,10 @@ from datetime import UTC, datetime, timedelta
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.event import async_track_state_change_event, async_track_state_report_event, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.unit_conversion import (
     ApparentPowerConverter,
@@ -23,8 +23,9 @@ from homeassistant.util.unit_conversion import (
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_API_URL, CONF_GRID_FREQUENCY_ENTITY, CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY, CONF_LATITUDE, CONF_LONGITUDE, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY, CONF_SMARTMETER_MODEL, DOMAIN, MAX_PHASE_VOLTAGE_V, MIN_PHASE_VOLTAGE_V, PLATFORMS, status_signal, storage_recommendation_signal
-from .const import CONF_BATTERY_CAPACITY, CONF_PUBLISH_ENERGY_DATA, OPTIONAL_MEASUREMENT_UNITS
+from .const import CONF_AUTO_STATISTICS, CONF_BATTERY_CAPACITY, CONF_PUBLISH_ENERGY_DATA, OPTIONAL_MEASUREMENT_UNITS
 from .emergency import emergency_entity, emergency_status
+from .automatic_statistics import AutomaticStatistics, STATISTIC_SOURCES, SUFFIXES
 
 _LOGGER = logging.getLogger(__name__)
 _UNSET = object()
@@ -32,7 +33,11 @@ _UNSET = object()
 
 def _value(hass: HomeAssistant, entity_id: str, unit: str | None = None) -> float | None:
     """Return a finite sensor value in the expected unit, or None if that is not possible."""
-    state = hass.states.get(entity_id)
+    return _state_value(hass.states.get(entity_id), unit)
+
+
+def _state_value(state: State | None, unit: str | None, *, warn: bool = True) -> float | None:
+    """Convert the actual event state without re-reading a newer value."""
     if state is None:
         return None
     try:
@@ -56,7 +61,8 @@ def _value(hass: HomeAssistant, entity_id: str, unit: str | None = None) -> floa
     if converter is not None and state_unit in converter.VALID_UNITS:
         converted = converter.convert(value, state_unit, unit)
         return converted if math.isfinite(converted) else None
-    _LOGGER.warning("Sensor %s liefert %s, erwartet wird %s", entity_id, state_unit, unit)
+    if warn:
+        _LOGGER.warning("Sensor %s liefert %s, erwartet wird %s", state.entity_id, state_unit, unit)
     return None
 
 
@@ -121,17 +127,23 @@ def _publish(hass: HomeAssistant, entry: ConfigEntry, status: dict | None = None
     async_dispatcher_send(hass, storage_recommendation_signal(entry.entry_id), recommendation)
 
 
-async def _send(hass: HomeAssistant, entry: ConfigEntry, emergency_state=_UNSET) -> None:
+async def _send(
+    hass: HomeAssistant, entry: ConfigEntry, emergency_state=_UNSET, *,
+    statistics: dict[str, float] | None = None,
+) -> None:
     """Serialize reports and retain the mapped status of each event."""
     runtime = getattr(entry, "runtime_data", None)
     if runtime is None:
-        await _send_measurement(hass, entry, emergency_state)
+        await _send_measurement(hass, entry, emergency_state, statistics=statistics)
         return
     async with runtime["send_lock"]:
-        await _send_measurement(hass, entry, emergency_state)
+        await _send_measurement(hass, entry, emergency_state, statistics=statistics)
 
 
-async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_state=_UNSET) -> None:
+async def _send_measurement(
+    hass: HomeAssistant, entry: ConfigEntry, emergency_state=_UNSET, *,
+    statistics: dict[str, float] | None = None,
+) -> None:
     # Options override the initial setup data.
     data = {**entry.data, **entry.options}
     entity_id = emergency_entity(data)
@@ -223,6 +235,18 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
         else:
             payload["grid_frequency_hz"] = frequency_hz
     _add_optional_measurements(hass, data, payload)
+    if statistics and data.get(CONF_AUTO_STATISTICS) is True and (not entity_id or emergency is False):
+        for prefix in STATISTIC_SOURCES:
+            # No statistics for an excluded/unavailable current measurement.
+            # A configured manual group always takes precedence.
+            if prefix not in payload or payload[prefix] == -1 or any(
+                data.get(f"{prefix}_{suffix}_entity") for suffix in SUFFIXES
+            ):
+                continue
+            for suffix in SUFFIXES:
+                field = f"{prefix}_{suffix}"
+                if field in statistics:
+                    payload[field] = statistics[field]
     if all(value == -1 for value in values):
         # A status-only report must not contain island-grid electrical values.
         for field in ("grid_frequency_hz", "grid_power_w", *OPTIONAL_MEASUREMENT_UNITS):
@@ -287,27 +311,60 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = {"send_lock": asyncio.Lock(), "last_observed": None}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    data = {**entry.data, **entry.options}
+    backup_entity = emergency_entity(data)
+    collector: AutomaticStatistics | None = None
+
+    def grid_available() -> bool:
+        if not backup_entity:
+            return True
+        state = hass.states.get(backup_entity)
+        return emergency_status(data, state.state if state else None) is False
 
     @callback
-    def start_send(_: datetime | None = None) -> None:
+    def start_send(now: datetime | None = None) -> None:
         """Run each send as an entry task so unloading cancels it, including the retry wait."""
-        entry.async_create_background_task(hass, _send(hass, entry), f"{DOMAIN}_send_{entry.entry_id}")
+        # Only the regular timer closes a completed interval. Take the snapshot
+        # before queueing the send, so retries cannot consume new samples.
+        statistics = collector.finish_interval(grid_available()) if collector is not None and now is not None else None
+        entry.async_create_background_task(
+            hass, _send(hass, entry, statistics=statistics), f"{DOMAIN}_send_{entry.entry_id}"
+        )
 
     @callback
     def start_sending(_: HomeAssistant) -> None:
         """Wait for HA startup before regular uploads and backup-power events."""
+        nonlocal collector
+        if data.get(CONF_AUTO_STATISTICS) is True:
+            collector = AutomaticStatistics(data, grid_available())
+            if collector.sources:
+                @callback
+                def collect(event) -> None:
+                    if not grid_available():
+                        collector.invalidate()
+                        return
+                    for prefix, unit in collector.sources[event.data["entity_id"]]:
+                        collector.add(prefix, _state_value(event.data.get("new_state"), unit, warn=False))
+
+                # HA emits one OR the other event per write. Including unchanged
+                # reports gives an arithmetic mean of actual sensor readings.
+                entry.async_on_unload(async_track_state_change_event(hass, collector.sources, collect))
+                entry.async_on_unload(async_track_state_report_event(hass, collector.sources, collect))
         entry.async_on_unload(async_track_time_interval(hass, start_send, timedelta(minutes=5)))
-        data = {**entry.data, **entry.options}
-        if entity_id := emergency_entity(data):
+        if backup_entity:
             @callback
             def emergency_changed(event) -> None:
                 old, new = event.data.get("old_state"), event.data.get("new_state")
                 if old is not None and new is not None and old.state == new.state:
                     return
                 value = emergency_status(data, new.state if new else None)
+                if collector is not None and (
+                    value is not False or emergency_status(data, old.state if old else None) is not False
+                ):
+                    collector.invalidate()
                 entry.async_create_background_task(hass, _send(hass, entry, value), f"{DOMAIN}_emergency_{entry.entry_id}")
 
-            entry.async_on_unload(async_track_state_change_event(hass, [entity_id], emergency_changed))
+            entry.async_on_unload(async_track_state_change_event(hass, [backup_entity], emergency_changed))
         start_send()
 
     entry.async_on_unload(async_at_started(hass, start_sending))
