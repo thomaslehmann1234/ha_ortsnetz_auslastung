@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
@@ -23,7 +24,7 @@ from homeassistant.util.unit_conversion import (
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_API_URL, CONF_GRID_FREQUENCY_ENTITY, CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY, CONF_LATITUDE, CONF_LONGITUDE, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY, CONF_SMARTMETER_MODEL, DOMAIN, MAX_PHASE_VOLTAGE_V, MIN_PHASE_VOLTAGE_V, PLATFORMS, status_signal, storage_recommendation_signal
-from .const import CONF_BATTERY_CAPACITY, CONF_PUBLISH_ENERGY_DATA, OPTIONAL_MEASUREMENT_UNITS
+from .const import CONF_BATTERY_CAPACITY, CONF_MAX_AGE_MINUTES, CONF_PUBLISH_ENERGY_DATA, DEFAULT_MAX_AGE_MINUTES, OPTIONAL_MEASUREMENT_UNITS
 from .emergency import emergency_entity, emergency_status
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,6 +59,44 @@ def _value(hass: HomeAssistant, entity_id: str, unit: str | None = None) -> floa
         return converted if math.isfinite(converted) else None
     _LOGGER.warning("Sensor %s liefert %s, erwartet wird %s", entity_id, state_unit, unit)
     return None
+
+
+def _reported_since(hass: HomeAssistant, entity_id: str, since: datetime) -> bool:
+    """Return whether the sensor or another measurement of its device was reported since then."""
+    entity_ids = [entity_id]
+    registry = er.async_get(hass)
+    entity = registry.async_get(entity_id)
+    if entity is not None and entity.device_id:
+        # Some integrations (e.g. MQTT) skip unchanged values, but a working meter still reports
+        # others such as power. Diagnostic sensors do not count: signal strength or uptime
+        # also keep changing when only the meter behind the reader is silent.
+        entity_ids += [
+            other.entity_id for other in er.async_entries_for_device(registry, entity.device_id)
+            if other.domain == entity.domain and other.platform == entity.platform and other.entity_category is None
+        ]
+    # last_updated would not change while the value stays the same.
+    return any(state.last_reported >= since for state in map(hass.states.get, entity_ids) if state is not None)
+
+
+def _is_stale(hass: HomeAssistant, entry: ConfigEntry, name: str, entity_ids: list[str], max_age: float) -> bool:
+    """Return whether none of the sensors is reporting anymore; log only when this changes."""
+    if not entity_ids or not max_age:
+        return False
+    since = datetime.now(UTC) - timedelta(minutes=max_age)
+    stale = not any(_reported_since(hass, entity_id, since) for entity_id in entity_ids)
+    runtime = getattr(entry, "runtime_data", None)
+    logged = runtime["stale"] if runtime is not None else set()
+    if stale and name not in logged:
+        logged.add(name)
+        _LOGGER.warning(
+            "Ortsnetz-Auslastung sendet keine %s: Seit mehr als %g Minuten keine neuen Werte von %s; "
+            "Gerät prüfen oder das Höchstalter unter Konfigurieren anpassen",
+            name, max_age, ", ".join(entity_ids),
+        )
+    elif not stale and name in logged:
+        logged.remove(name)
+        _LOGGER.info("Ortsnetz-Auslastung sendet wieder %s", name)
+    return stale
 
 
 def _add_optional_measurements(hass: HomeAssistant, data: dict, payload: dict) -> None:
@@ -146,7 +185,14 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
         -1.0 if data.get(key) in (None, "", "-1", -1) else _value(hass, data[key], "V")
         for key in (CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY)
     ]
-    if emergency is not None and (emergency or any(value is None or (value != -1 and not MIN_PHASE_VOLTAGE_V <= value <= MAX_PHASE_VOLTAGE_V) for value in values)):
+    max_age = data.get(CONF_MAX_AGE_MINUTES, DEFAULT_MAX_AGE_MINUTES)
+    measured = [
+        data[key] for key, value in zip((CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY), values)
+        if value not in (None, -1)
+    ]
+    # One reporting phase is enough: the others belong to the same meter and are merely unchanged.
+    voltages_stale = not emergency and _is_stale(hass, entry, "Spannungswerte", measured, max_age)
+    if emergency is not None and (emergency or voltages_stale or any(value is None or (value != -1 and not MIN_PHASE_VOLTAGE_V <= value <= MAX_PHASE_VOLTAGE_V) for value in values)):
         # An explicitly mapped signal can be reported even when the smartmeter is off.
         # Never present backup-circuit voltage as public-grid voltage.
         values = [-1.0, -1.0, -1.0]
@@ -165,6 +211,9 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
             "Erwartet werden Werte zwischen %g und %g V oder -1 für ausgeschlossene Phasen; Sensor-Auswahl und Einheit prüfen.",
             ", ".join(invalid_phases), MIN_PHASE_VOLTAGE_V, MAX_PHASE_VOLTAGE_V,
         )
+        _publish(hass, entry)
+        return
+    if emergency is None and voltages_stale:
         _publish(hass, entry)
         return
     if emergency is None and all(value == -1 for value in values):
@@ -220,7 +269,7 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
             _LOGGER.warning("Netzfrequenz-Sensor für Ortsnetz-Auslastung ist nicht verfügbar")
         elif not 45 <= frequency_hz <= 55:
             _LOGGER.warning("Netzfrequenz %g Hz liegt außerhalb von 45 bis 55 Hz und wird nicht gesendet", frequency_hz)
-        else:
+        elif not _is_stale(hass, entry, "Netzfrequenz", [frequency_entity], max_age):
             payload["grid_frequency_hz"] = frequency_hz
     _add_optional_measurements(hass, data, payload)
     if all(value == -1 for value in values):
@@ -285,7 +334,7 @@ async def _send_measurement(hass: HomeAssistant, entry: ConfigEntry, emergency_s
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    entry.runtime_data = {"send_lock": asyncio.Lock(), "last_observed": None}
+    entry.runtime_data = {"send_lock": asyncio.Lock(), "last_observed": None, "stale": set()}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     @callback

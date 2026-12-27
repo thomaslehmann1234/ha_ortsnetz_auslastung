@@ -9,6 +9,7 @@ CONF_PLANT_CAPACITY_KWP = "plant_capacity_kwp"
 CONF_PV_FORECAST_ENTITY = "pv_forecast_entity"
 CONF_SMARTMETER_MODEL = "smartmeter_model"
 CONF_GRID_FREQUENCY_ENTITY = "grid_frequency_entity"
+CONF_MAX_AGE_MINUTES = "max_age_minutes"
 CONF_BATTERY_CAPACITY = "battery_capacity"
 CONF_PUBLISH_ENERGY_DATA = "publish_energy_data"
 CONF_EMERGENCY_POWER_ENTITY = "emergency_power_entity"
@@ -29,6 +30,7 @@ OPTIONAL_MEASUREMENT_UNITS = BASIC_MEASUREMENT_UNITS | ADDITIONAL_MEASUREMENT_UN
 PLATFORMS = ["sensor"]
 MIN_PHASE_VOLTAGE_V = 150.0
 MAX_PHASE_VOLTAGE_V = 300.0
+DEFAULT_MAX_AGE_MINUTES = 180
 
 
 def status_signal(entry_id: str) -> str:
