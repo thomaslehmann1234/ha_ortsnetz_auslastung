@@ -12,6 +12,8 @@ Der Endpoint ist öffentlich und benötigt keine Authentifizierung. Jede Messung
 ## Sendeintervall
 
 Messungen sollen pro Messquelle alle **300 Sekunden (5 Minuten)** gesendet werden. Das Sendeintervall wird durch den Client bzw. die Integration gesteuert.
+Clients, die per Cron oder Timer zur vollen Minute starten, sollten vor dem Senden zufällig 0 bis 60 Sekunden warten,
+damit nicht alle gleichzeitig senden. `observed_at` bleibt der Zeitpunkt der Messung.
 
 Ausdrückliche Notstrom-Zustandswechsel dürfen zusätzlich sofort übertragen werden.
 Die Karte lädt ihre Messpunkte weiterhin alle 15 Minuten nach; „Jetzt“ aktualisiert
@@ -47,6 +49,12 @@ die Darstellung sofort.
   "integration_version": "iobroker-0.1.0"
 }
 ```
+
+Eine Messung lässt sich vor dem ersten Senden offline prüfen, auch auf unbekannte Feldnamen.
+Im Datenerfassungs-Repo lautet der Befehl `python3 tools/check_payload.py messung.json`.
+Dort stehen auch die maschinenlesbaren Feldregeln. Bei der Offline-Prüfung dient die lokale
+Uhr als Referenz für die API-Grenze von höchstens 15 Minuten in der Zukunft.
+[Prüfskript](https://github.com/thomaslehmann1234/datenerfassung-ortsnetz-auslastung/blob/master/tools/check_payload.py) · [JSON-Schema](https://github.com/thomaslehmann1234/datenerfassung-ortsnetz-auslastung/blob/master/schema/measurement.schema.json)
 
 ## Responses
 
@@ -126,12 +134,17 @@ Werte. Alle Zahlen müssen endlich sein, also weder `NaN` noch Unendlich.
 | `power_factor` | Zahl | 0 bis 1 | Betrag des Leistungsfaktors am Hausanschluss: `abs(P) / S`; bei `S = 0` weglassen |
 | `apparent_power_va` | Zahl | VA, mindestens 0 | Gesamte Scheinleistung am Hausanschluss |
 | `l1_a`, `l2_a`, `l3_a` | Zahl | A, mindestens 0 oder `-1` | Effektivwert der Stromstärke der jeweiligen Phase; keine Leistung |
+| `l1_a_min`, `l1_a_max`, `l1_a_avg` | Zahl | A, mindestens 0 oder `-1` | Minimum, Maximum und arithmetischer Mittelwert der Strom-Effektivwerte an L1 |
+| `l2_a_min`, `l2_a_max`, `l2_a_avg` | Zahl | A, mindestens 0 oder `-1` | Entsprechende Stromkennzahlen an L2 |
+| `l3_a_min`, `l3_a_max`, `l3_a_avg` | Zahl | A, mindestens 0 oder `-1` | Entsprechende Stromkennzahlen an L3 |
 
 `min`, `max` und `avg` werden vom Client über dasselbe Übertragungsintervall
 gebildet, üblicherweise fünf Minuten. Es werden keine zusätzlichen Intervallgrenzen
 übermittelt. Die vorhandenen Werte müssen untereinander `min <= avg <= max`
 erfüllen; das wird auch geprüft, wenn nur zwei dieser Werte vorhanden sind.
-`-1` und `null` werden dabei als fehlend ignoriert.
+`-1` und `null` werden dabei als fehlend ignoriert. Für Stromwerte ist
+`0` A gültig. Die Stromkennzahlen sind auch ohne `l1_a`, `l2_a` oder
+`l3_a` zulässig. Bestehende Clients können alle neuen Felder weglassen.
 
 Bei einer einphasigen Messung darf jede der drei Phasen die gemessene sein;
 die anderen Pflichtfelder `l1_v`, `l2_v`, `l3_v` erhalten `-1`.
@@ -167,6 +180,9 @@ löscht den gespeicherten Wert (SQL-`NULL`). Ein gültiger Wert setzt oder erset
 ihn. Dafür ist eine Serverversion erforderlich, die das ausdrückliche Löschen
 dieser Standortangaben unterstützt.
 Nach einem Standortwechsel durch geänderte Koordinaten müssen sie erneut gesendet werden.
+Das gilt auch nach mehr als 72 Stunden ohne Messung, wenn der Server inaktive Standorte
+automatisch löscht. Sendet der Client einen PV-Forecast und erhält HTTP 422 wegen fehlender
+Anlagengröße, kann er die Messung mit `plant_capacity_kwp` erneut senden.
 
 | Feld | Typ / Bereich | Bedeutung |
 | --- | --- | --- |
@@ -200,7 +216,9 @@ gespeichert. Stundenwerte erhalten das kleinste gemeldete `_min`, größte `_max
 und den arithmetischen Mittelwert der übrigen verfügbaren Werte. Fehlende Werte
 werden ignoriert; ein fehlender Stundenwert bleibt `null`, nicht 0.
 Es wird nicht zwischen Messungen interpoliert. Die Aufbewahrung bleibt:
-Rohmessungen 30 Tage, Stundenaggregate drei Jahre. Alte Datensätze erhalten
+Rohmessungen 30 Tage, Stundenaggregate drei Jahre. Auf dem öffentlichen Server werden
+Standorte nach mehr als 72 Stunden ohne neue Messung samt Messverlauf und Standortangaben
+gelöscht. Alte Datensätze erhalten
 keine erfundenen Zusatzwerte. Bestehende Karten- und Statistikdiagramme ändern sich nicht.
 
 Beispiel zusätzlicher Felder (Auszug, kein vollständiger Request):
@@ -210,6 +228,9 @@ Beispiel zusätzlicher Felder (Auszug, kein vollständiger Request):
   "l1_v_min": 228.4,
   "l1_v_max": 232.1,
   "l1_v_avg": 230.2,
+  "l1_a_min": 0.4,
+  "l1_a_max": 8.2,
+  "l1_a_avg": 3.1,
   "grid_frequency_hz_min": 49.98,
   "grid_frequency_hz_max": 50.03,
   "grid_frequency_hz_avg": 50.01,
