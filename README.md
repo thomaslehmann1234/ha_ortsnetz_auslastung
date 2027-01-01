@@ -124,16 +124,20 @@ SOC, Batteriekapazität und Netzleistung sind für alle Nutzer direkt sichtbar u
 | Leistungsfaktor gesamt | Vorhandener Sensor mit einem Wert von 0 bis 1 oder in Prozent |
 | Scheinleistung gesamt | Vorhandener Sensor in VA oder kVA |
 | Stromstärke L1, L2, L3 | Je ein vorhandener Sensor in A oder mA |
-| [Spannung L1, L2, L3: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Je ein vorhandener 5-Minuten-Statistiksensor mit kompatibler Spannungseinheit, z. B. V oder mV |
-| [Netzfrequenz: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Je ein vorhandener 5-Minuten-Statistiksensor in Hz, mHz oder kHz |
+| [Spannung L1, L2, L3: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Automatisch berechnen oder vorhandene 5-Minuten-Statistiksensoren mit kompatibler Spannungseinheit zuordnen |
+| [Netzfrequenz: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Automatisch berechnen oder vorhandene 5-Minuten-Statistiksensoren in Hz, mHz oder kHz zuordnen |
 
-Alle zusätzlichen Messfelder können leer bleiben. Die Integration liest nur die zugeordneten Sensorzustände und fragt keine zusätzlichen Geräte ab. Netzleistung darf nicht durch Wechselrichterleistung oder die Leistung nur einer Phase ersetzt werden. Sensoren mit umgekehrtem Vorzeichen müssen vor der Auswahl passend umgerechnet werden. kW werden nach W, kVA nach VA, mA nach A und ein Leistungsfaktor in Prozent nach 0 bis 1 umgerechnet.
+Alle zusätzlichen Messfelder können leer bleiben. Die Integration nutzt nur die zugeordneten Sensoren und fragt keine zusätzlichen Geräte ab. Netzleistung darf nicht durch Wechselrichterleistung oder die Leistung nur einer Phase ersetzt werden. Sensoren mit umgekehrtem Vorzeichen müssen vor der Auswahl passend umgerechnet werden. kW werden nach W, kVA nach VA, mA nach A und ein Leistungsfaktor in Prozent nach 0 bis 1 umgerechnet.
 
 ### Minimum, Maximum und Durchschnitt
 
 Für jede Phase L1, L2 und L3 sowie für die Netzfrequenz gibt es drei optionale Statistikfelder. **Durchschnitt**, **Mittelwert** und die englische Beschriftung **Mean** bezeichnen hier denselben Wert; das API-Feld endet auf `_avg`.
 
-Dieses Beispiel für die `configuration.yaml` berechnet Minimum, Maximum und Mittelwert für L1 über die letzten fünf Minuten. Ersetze `sensor.spannung_l1` durch deinen Spannungssensor.
+**Automatisch (ohne zusätzliche Statistik-Helfer):** Aktiviere unter **Konfigurieren** den Schalter **5-Minuten-Statistik automatisch berechnen** (auch bei der Einrichtung verfügbar, standardmäßig aus). Die Integration erfasst gemeldete Messwerte der bereits ausgewählten Spannungssensoren und der optionalen Netzfrequenz. Änderungen und erneute Meldungen eines unveränderten Werts zählen jeweils als eine Messung; der Mittelwert ist der arithmetische, nicht zeitgewichtete Mittelwert dieser Meldungen. Pro Messgröße wird nur ein Satz aus Minimum, Maximum und Mittelwert übermittelt. Sobald für eine Messgröße mindestens ein manueller Statistiksensor zugeordnet ist, hat diese gesamte manuelle Gruppe Vorrang; automatische und manuelle Werte werden nicht gemischt.
+
+Die erste reguläre Übertragung nach fünf Minuten kann die automatische Statistik enthalten. Neustart, Neuladen und Notstrom unterbrechen die Erfassung; bei konfiguriertem Notstromstatus muss der Netzbetrieb während des ganzen Intervalls bestätigt sein. Ungültige Meldungen, nicht gemessene Phasen und Messgrößen ohne gültige Meldung werden ausgelassen. Eine aktuelle gültige Quellmessung ist weiterhin erforderlich. Die Auflösung hängt von den Meldungen des Smartmeters an Home Assistant ab; die Integration kann keine schnelleren, nicht gemeldeten Spannungsspitzen rekonstruieren. Es werden keine neuen Entitäten angelegt und keine zusätzlichen API-Aufrufe ausgeführt.
+
+**Manuell (wie bisher):** Dieses Beispiel für die `configuration.yaml` berechnet Minimum, Maximum und Mittelwert für L1 über die letzten fünf Minuten. Ersetze `sensor.spannung_l1` durch deinen Spannungssensor.
 
 ```yaml
 sensor:
@@ -172,11 +176,11 @@ Füge die drei Listeneinträge unter einem bestehenden `sensor:` ein. Bei `senso
 | Spannung L3 | `l3_v_min` | `l3_v_max` | `l3_v_avg` | V |
 | Netzfrequenz | `grid_frequency_hz_min` | `grid_frequency_hz_max` | `grid_frequency_hz_avg` | Hz |
 
-Die Integration berechnet diese Statistiken **nicht selbst**. Die ausgewählten Sensoren müssen Minimum, Maximum und arithmetischen Durchschnitt über dasselbe **fünfminütige Messintervall** bereitstellen. Tageswerte oder Werte seit dem letzten Gerätestart passen nicht zu diesem Intervall. Die Sensoren für die aktuellen Phasenspannungen bleiben unabhängig davon erforderlich; Statistikwerte ersetzen sie nicht.
+Bei manueller Zuordnung müssen die ausgewählten Sensoren Minimum, Maximum und arithmetischen Durchschnitt über dasselbe **fünfminütige Messintervall** bereitstellen. Tageswerte oder Werte seit dem letzten Gerätestart passen nicht zu diesem Intervall. Die Sensoren für die aktuellen Phasenspannungen bleiben unabhängig davon erforderlich; Statistikwerte ersetzen sie nicht.
 
-Du kannst auch nur einzelne Statistikfelder zuordnen; nicht vorhandene Werte bleiben leer. Alle verfügbaren Werte einer Messgröße müssen `Minimum <= Durchschnitt <= Maximum` erfüllen, auch wenn nur zwei Werte vorhanden sind. Bei einem Widerspruch lässt die Integration die Statistikfelder dieser Messgröße weg und schreibt einen Hinweis ins Protokoll; die übrige Messung wird weiterhin gesendet.
+Du kannst auch nur einzelne Statistikfelder manuell zuordnen; die übrigen Felder dieser Messgröße bleiben dann leer. Alle verfügbaren Werte einer Messgröße müssen `Minimum <= Durchschnitt <= Maximum` erfüllen, auch wenn nur zwei Werte vorhanden sind. Bei einem Widerspruch lässt die Integration die Statistikfelder dieser Messgröße weg und schreibt einen Hinweis ins Protokoll; die übrige Messung wird weiterhin gesendet.
 
-Für Spannungsstatistiken sind Werte größer 0 bis einschließlich 500 V zulässig; `-1` kennzeichnet einen nicht gemessenen Wert. Frequenzstatistiken müssen zwischen 45 und 55 Hz liegen; dort ist `-1` nicht zulässig. Fehlende Statistikwerte werden nicht durch `0` ersetzt. Die vollständige Feldbeschreibung steht in der [API-Dokumentation](API.md#dynamische-messwerte).
+Die automatische Spannungsstatistik verwendet wie die aktuelle Phasenspannung Werte von 150 bis 300 V. Für manuell zugeordnete Spannungsstatistiken sind Werte größer 0 bis einschließlich 500 V zulässig; `-1` kennzeichnet einen nicht gemessenen Wert. Frequenzstatistiken müssen zwischen 45 und 55 Hz liegen; dort ist `-1` nicht zulässig. Fehlende Statistikwerte werden nicht durch `0` ersetzt. Die vollständige Feldbeschreibung steht in der [API-Dokumentation](API.md#dynamische-messwerte).
 
 ### Einheiten und Validierung
 
