@@ -47,6 +47,7 @@
           "longitude": "Längengrad",
           "emergency_power_enabled": "Notstromstatus übertragen",
           "emergency_power_entity": "Notstrom-Statussensor – optional",
+          "emergency_power_invert_binary_sensor": "Zustand umkehren (nur Binärsensoren)",
           "emergency_power_active_states": "Zustände: Notstrom aktiv",
           "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
@@ -58,7 +59,8 @@
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
           "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
           "emergency_power_enabled": "Ausschalten stoppt die Übertragung und Ereignisüberwachung. Sensor und Zuordnung bleiben für eine spätere Aktivierung gespeichert.",
-          "emergency_power_entity": "Statussensor oder Binärsensor auswählen. Bei Statussensoren die tatsächlichen HA-Zustände unten zuordnen. Binärsensoren verwenden on/off. Ohne Auswahl wird nichts übertragen.",
+          "emergency_power_entity": "Bei einem Binärsensor bedeutet on standardmäßig Notstrom aktiv und off Netzbetrieb. Bei einem Statussensor die tatsächlichen Zustände unten zuordnen. Ohne Auswahl wird kein Notstromstatus übertragen.",
+          "emergency_power_invert_binary_sensor": "Einschalten, wenn der Binärsensor bei vorhandenem Netz on meldet. Dann steht off für Notstrom und on für Netzbetrieb.",
           "emergency_power_active_states": "Keine Vorbelegung. Exakte Sensorzustände für aktiven Notstrom eintragen; mehrere Werte sind möglich. Nur für Statussensoren.",
           "emergency_power_inactive_states": "Keine Vorbelegung. Bestätigte Zustände für nicht aktiven Notstrom eintragen. Alle anderen Zustände bleiben unbekannt, ebenso unknown/unavailable. Client und Internet müssen weiter funktionieren."
         },
@@ -128,6 +130,7 @@
           "longitude": "Längengrad",
           "emergency_power_enabled": "Notstromstatus übertragen",
           "emergency_power_entity": "Notstrom-Statussensor – optional",
+          "emergency_power_invert_binary_sensor": "Zustand umkehren (nur Binärsensoren)",
           "emergency_power_active_states": "Zustände: Notstrom aktiv",
           "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
@@ -139,7 +142,8 @@
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
           "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
           "emergency_power_enabled": "Ausschalten stoppt die Übertragung und Ereignisüberwachung. Sensor und Zuordnung bleiben für eine spätere Aktivierung gespeichert.",
-          "emergency_power_entity": "Statussensor oder Binärsensor auswählen. Bei Statussensoren die tatsächlichen HA-Zustände unten zuordnen. Binärsensoren verwenden on/off. Ohne Auswahl wird nichts übertragen.",
+          "emergency_power_entity": "Bei einem Binärsensor bedeutet on standardmäßig Notstrom aktiv und off Netzbetrieb. Bei einem Statussensor die tatsächlichen Zustände unten zuordnen. Ohne Auswahl wird kein Notstromstatus übertragen.",
+          "emergency_power_invert_binary_sensor": "Einschalten, wenn der Binärsensor bei vorhandenem Netz on meldet. Dann steht off für Notstrom und on für Netzbetrieb.",
           "emergency_power_active_states": "Keine Vorbelegung. Exakte Sensorzustände für aktiven Notstrom eintragen; mehrere Werte sind möglich. Nur für Statussensoren.",
           "emergency_power_inactive_states": "Keine Vorbelegung. Bestätigte Zustände für nicht aktiven Notstrom eintragen. Alle anderen Zustände bleiben unbekannt, ebenso unknown/unavailable. Client und Internet müssen weiter funktionieren."
         },

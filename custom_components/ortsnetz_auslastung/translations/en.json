@@ -47,6 +47,7 @@
           "longitude": "Longitude",
           "emergency_power_enabled": "Send emergency-power status",
           "emergency_power_entity": "Emergency-power status sensor – optional",
+          "emergency_power_invert_binary_sensor": "Invert state (binary sensors only)",
           "emergency_power_active_states": "States: emergency power active",
           "emergency_power_inactive_states": "States: emergency power inactive"
         },
@@ -58,7 +59,8 @@
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
           "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",
           "emergency_power_enabled": "Disabling stops uploads of this field and its event listener. The sensor and mappings remain saved for later use.",
-          "emergency_power_entity": "Select a status sensor or binary sensor. Map actual HA states below for status sensors. Binary sensors use on/off. No selection means no reporting.",
+          "emergency_power_entity": "For a binary sensor, on means backup power is active and off means the grid is connected by default. For a status sensor, map the reported states below. Leave empty to skip backup-power reporting.",
+          "emergency_power_invert_binary_sensor": "Enable this if the binary sensor reports on when connected to the grid. Then off means backup power is active and on means the grid is connected.",
           "emergency_power_active_states": "No presets. Enter exact sensor states for active backup power; multiple values are allowed. Only used for status sensors.",
           "emergency_power_inactive_states": "No presets. Enter confirmed inactive states. All other states remain unknown, as do unknown/unavailable. The client and internet must keep working."
         },
@@ -128,6 +130,7 @@
           "longitude": "Longitude",
           "emergency_power_enabled": "Send emergency-power status",
           "emergency_power_entity": "Emergency-power status sensor – optional",
+          "emergency_power_invert_binary_sensor": "Invert state (binary sensors only)",
           "emergency_power_active_states": "States: emergency power active",
           "emergency_power_inactive_states": "States: emergency power inactive"
         },
@@ -139,7 +142,8 @@
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
           "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",
           "emergency_power_enabled": "Disabling stops uploads of this field and its event listener. The sensor and mappings remain saved for later use.",
-          "emergency_power_entity": "Select a status sensor or binary sensor. Map actual HA states below for status sensors. Binary sensors use on/off. No selection means no reporting.",
+          "emergency_power_entity": "For a binary sensor, on means backup power is active and off means the grid is connected by default. For a status sensor, map the reported states below. Leave empty to skip backup-power reporting.",
+          "emergency_power_invert_binary_sensor": "Enable this if the binary sensor reports on when connected to the grid. Then off means backup power is active and on means the grid is connected.",
           "emergency_power_active_states": "No presets. Enter exact sensor states for active backup power; multiple values are allowed. Only used for status sensors.",
           "emergency_power_inactive_states": "No presets. Enter confirmed inactive states. All other states remain unknown, as do unknown/unavailable. The client and internet must keep working."
         },

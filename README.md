@@ -87,7 +87,7 @@ Home Assistant 2026.10 und älter enthalten den Marketplace noch nicht. Dort ins
    | Netzfrequenz (Hz) | Optionaler Frequenz-Sensor des Smartmeters; Hz, mHz und kHz werden automatisch in Hz umgerechnet |
    | [Höchstalter von Spannung und Netzfrequenz](#veraltete-messwerte) | Neue Einrichtung: 180 Minuten. Bei bestehenden Installationen ist die Prüfung zunächst aus (`0`). Einstellbar von 0 bis 1440 Minuten. |
    | [Notstromstatus übertragen](#notstrommeldungen) | Optionaler Schalter. Zum Senden einschalten. |
-   | Notstrom-Statussensor und Zustände | Optionaler `sensor` oder `binary_sensor`. Bei einem Statussensor die aktiven und inaktiven Zustände zuordnen. |
+   | Notstrom-Statussensor und Zustände | Optionaler `sensor` oder `binary_sensor`. Bei einem Statussensor die aktiven und inaktiven Zustände zuordnen. Bei einem Binärsensor kann die Zuordnung umgekehrt werden. |
    | Batterie-Ladezustand / SOC (%) | Optionaler Sensor für den aktuellen Ladezustand, 0 bis 100 % |
    | Nutzbare Batteriekapazität (kWh) | Optional, 0 bis einschließlich 150 kWh; Dezimalwerte sind erlaubt. Tatsächliche nutzbare Kapazität eintragen, nicht den aktuellen Energieinhalt. Kein Wert ist vorbelegt. `0` ist ein gültiger Wert, ein leeres Feld entfernt die Angabe. |
    | Netzleistung gesamt (W) | Optionaler Sensor für die gesamte Wirkleistung am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung |
@@ -101,7 +101,8 @@ Die Smartmeter-Auswahl wird lokal mit der Integration ausgeliefert und benötigt
 
 Wähle unter **Konfigurieren** den passenden Statussensor und schalte **Notstromstatus übertragen** ein. Bei neuen Einträgen ist der Schalter zunächst aus. Beim Ausschalten bleiben Sensor und Zustandszuordnungen gespeichert.
 
-- Ein `binary_sensor` meldet bei `on` aktiven und bei `off` inaktiven Notstrom. Für einen `sensor` ordnest du mindestens einen aktiven und einen inaktiven Zustand zu. Unbekannte, nicht verfügbare oder nicht zugeordnete Zustände gelten als unbekannt.
+- Ein `binary_sensor` meldet standardmäßig bei `on` aktiven Notstrom und bei `off` Netzbetrieb. Meldet dein Sensor dagegen `on` bei vorhandenem Netz, aktiviere **Zustand umkehren (nur Binärsensoren)**. Der Schalter ist standardmäßig aus.
+- Für einen `sensor` ordnest du mindestens einen aktiven und einen inaktiven Zustand zu. Unbekannte, nicht verfügbare oder nicht zugeordnete Zustände gelten bei beiden Sensortypen als unbekannt.
 - Die Integration sendet den Status im Fünf-Minuten-Takt und zusätzlich sofort bei einem Zustandswechsel. Eine Statusmeldung ist auch bei ausgefallenen Spannungssensoren möglich. Bei aktivem Notstrom setzt sie die drei Phasenwerte auf `-1` und lässt Netzfrequenz und Netzleistung weg.
 - Die öffentliche Karte zeigt aktive Notstrommeldungen mit einem durchgestrichenen Stecker. Das Symbol zeigt auch manuell ausgelösten Inselbetrieb an. **Jetzt** lädt die aktuellen Meldungen sofort. Home Assistant und die Internetverbindung müssen für die Übertragung verfügbar sein.
 

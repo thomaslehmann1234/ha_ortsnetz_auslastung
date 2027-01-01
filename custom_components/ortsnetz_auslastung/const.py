@@ -15,6 +15,7 @@ CONF_PUBLISH_ENERGY_DATA = "publish_energy_data"
 CONF_AUTO_STATISTICS = "auto_statistics"
 CONF_EMERGENCY_POWER_ENTITY = "emergency_power_entity"
 CONF_EMERGENCY_POWER_ENABLED = "emergency_power_enabled"
+CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR = "emergency_power_invert_binary_sensor"
 CONF_EMERGENCY_POWER_ACTIVE_STATES = "emergency_power_active_states"
 CONF_EMERGENCY_POWER_INACTIVE_STATES = "emergency_power_inactive_states"
 DEFAULT_EMERGENCY_ACTIVE_STATES = []

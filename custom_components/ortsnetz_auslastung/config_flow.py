@@ -23,7 +23,8 @@ from .const import (
 from .smartmeters import SMARTMETER_MODELS
 from .const import (
     CONF_EMERGENCY_POWER_ENABLED, CONF_EMERGENCY_POWER_ACTIVE_STATES,
-    CONF_EMERGENCY_POWER_INACTIVE_STATES, DEFAULT_EMERGENCY_ACTIVE_STATES,
+    CONF_EMERGENCY_POWER_INACTIVE_STATES, CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR,
+    DEFAULT_EMERGENCY_ACTIVE_STATES,
     DEFAULT_EMERGENCY_INACTIVE_STATES,
 )
 from .emergency import UNKNOWN_STATES, status_values
@@ -136,6 +137,7 @@ def _settings_schema(hass, values: dict) -> vol.Schema:
                         bool(values.get(CONF_EMERGENCY_POWER_ENTITY))),
         _optional_field(CONF_EMERGENCY_POWER_ENTITY, selector.EntitySelector(
             selector.EntitySelectorConfig(domain=["sensor", "binary_sensor"])), values),
+        _required_field(CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR, selector.BooleanSelector(), values, False),
         _required_field(CONF_EMERGENCY_POWER_ACTIVE_STATES, selector.SelectSelector(
             selector.SelectSelectorConfig(options=DEFAULT_EMERGENCY_ACTIVE_STATES,
                 multiple=True, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN)),

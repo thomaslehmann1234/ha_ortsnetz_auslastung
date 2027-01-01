@@ -8,7 +8,7 @@ from homeassistant.core import CoreState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ortsnetz_auslastung import _send
-from custom_components.ortsnetz_auslastung.const import DOMAIN
+from custom_components.ortsnetz_auslastung.const import CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR, DOMAIN
 
 URL = "https://example.test/v1/measurements"
 ENTITY = "binary_sensor.backup_power"
@@ -27,9 +27,16 @@ def entry(hass, configured=True):
     return result
 
 
-@pytest.mark.parametrize("state,expected", [("on", True), ("off", False), ("unknown", None), ("unavailable", None)])
-async def test_binary_state_is_not_coerced_from_unknown(hass, aioclient_mock, state, expected):
+@pytest.mark.parametrize(("state", "normal", "inverted"), [
+    ("on", True, False), ("off", False, True), ("unknown", None, None),
+    ("unavailable", None, None), ("unexpected", None, None),
+])
+@pytest.mark.parametrize("invert", [None, False, True])
+async def test_binary_sensor_mapping(hass, aioclient_mock, state, normal, inverted, invert):
     config = entry(hass)
+    if invert is not None:
+        hass.config_entries.async_update_entry(config, options={CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR: invert})
+    expected = inverted if invert else normal
     hass.states.async_set(ENTITY, state)
     aioclient_mock.post(URL, json={})
     await _send(hass, config)
@@ -77,30 +84,35 @@ async def test_options_selector_is_optional_can_be_cleared_and_keeps_phase_defau
     assert result["data"]["l1_entity"] == "sensor.l1"
 
 
-async def test_changes_send_immediately_keep_rapid_reports_distinct_and_unload_listener(hass, aioclient_mock):
+@pytest.mark.parametrize("invert", [False, True])
+async def test_changes_send_immediately_keep_rapid_reports_distinct_and_unload_listener(hass, aioclient_mock, invert):
     config = entry(hass)
-    hass.states.async_set(ENTITY, "off")
+    hass.config_entries.async_update_entry(config, options={CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR: invert})
+    grid_state, backup_state = ("on", "off") if invert else ("off", "on")
+    hass.states.async_set(ENTITY, grid_state)
     aioclient_mock.post(URL, json={})
     with patch("custom_components.ortsnetz_auslastung.async_track_time_interval") as timer:
         assert await hass.config_entries.async_setup(config.entry_id)
         await hass.async_block_till_done()
         aioclient_mock.clear_requests()
         aioclient_mock.post(URL, json={})
-        hass.states.async_set(ENTITY, "on")
+        hass.states.async_set(ENTITY, backup_state)
         await hass.async_block_till_done()
         assert aioclient_mock.call_count == 1
         assert aioclient_mock.mock_calls[-1][2]["emergency_power_active"] is True
-        hass.states.async_set(ENTITY, "off")
+        assert aioclient_mock.mock_calls[-1][2]["l1_v"] == -1
+        hass.states.async_set(ENTITY, grid_state)
         await hass.async_block_till_done()
         assert aioclient_mock.call_count == 2
         assert aioclient_mock.mock_calls[-1][2]["emergency_power_active"] is False
+        assert aioclient_mock.mock_calls[-1][2]["l1_v"] == 230
         timestamps = [datetime.fromisoformat(call[2]["observed_at"].replace("Z", "+00:00")) for call in aioclient_mock.mock_calls]
         assert timestamps[1] > timestamps[0]
-        hass.states.async_set(ENTITY, "off", {"friendly_name": "Changed attributes only"})
+        hass.states.async_set(ENTITY, grid_state, {"friendly_name": "Changed attributes only"})
         await hass.async_block_till_done()
         assert aioclient_mock.call_count == 2
         assert await hass.config_entries.async_unload(config.entry_id)
-        hass.states.async_set(ENTITY, "on")
+        hass.states.async_set(ENTITY, backup_state)
         await hass.async_block_till_done()
         assert aioclient_mock.call_count == 2
         assert timer.call_count == 1
@@ -115,6 +127,7 @@ async def test_generic_status_mapping_has_no_manufacturer_defaults(hass, aioclie
     config = entry(hass)
     hass.config_entries.async_update_entry(config, options={
         "emergency_power_entity": "sensor.backup_status", "emergency_power_enabled": True,
+        CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR: True,
         "emergency_power_active_states": ["Island mode"],
         "emergency_power_inactive_states": ["Connected"],
     })
@@ -153,12 +166,30 @@ async def test_new_form_has_reporting_off_and_empty_status_lists(hass):
 
     schema = _settings_schema(hass, {}).schema
     for name, expected in (("emergency_power_enabled", False),
+                           (CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR, False),
                            ("emergency_power_active_states", []),
                            ("emergency_power_inactive_states", [])):
         key = next(key for key in schema if key == name)
         assert key.default() == expected
         if name.endswith("states"):
             assert schema[key].config["options"] == []
+
+
+async def test_options_default_to_normal_and_save_inversion(hass):
+    config = entry(hass)
+    form = await hass.config_entries.options.async_init(config.entry_id)
+    key = next(key for key in form["data_schema"].schema if key == CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR)
+    assert key.default() is False
+    await hass.config_entries.options.async_configure(form["flow_id"], {
+        "api_url": URL, "phase_voltages": {"l1_entity": "sensor.l1"},
+        "emergency_power_entity": ENTITY, "emergency_power_enabled": True,
+        CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR: True,
+    })
+    await hass.async_block_till_done()
+    assert config.options[CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR] is True
+    form = await hass.config_entries.options.async_init(config.entry_id)
+    key = next(key for key in form["data_schema"].schema if key == CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR)
+    assert key.default() is True
 
 
 @pytest.mark.parametrize("active,inactive", [

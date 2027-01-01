@@ -5,6 +5,7 @@ from .const import (
     CONF_EMERGENCY_POWER_ENABLED,
     CONF_EMERGENCY_POWER_ENTITY,
     CONF_EMERGENCY_POWER_INACTIVE_STATES,
+    CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR,
     DEFAULT_EMERGENCY_ACTIVE_STATES,
     DEFAULT_EMERGENCY_INACTIVE_STATES,
 )
@@ -31,7 +32,10 @@ def emergency_status(data: dict, value: str | None) -> bool | None:
     if state in UNKNOWN_STATES:
         return None
     if entity.startswith("binary_sensor."):
-        return {"on": True, "off": False}.get(state)
+        active = {"on": True, "off": False}.get(state)
+        if active is not None and data.get(CONF_EMERGENCY_POWER_INVERT_BINARY_SENSOR, False):
+            return not active
+        return active
     active = status_values(data.get(CONF_EMERGENCY_POWER_ACTIVE_STATES, DEFAULT_EMERGENCY_ACTIVE_STATES))
     inactive = status_values(data.get(CONF_EMERGENCY_POWER_INACTIVE_STATES, DEFAULT_EMERGENCY_INACTIVE_STATES))
     if state in active and state not in inactive:
