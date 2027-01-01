@@ -85,7 +85,7 @@ Warte, bis Home Assistant wieder vollständig erreichbar ist.
    | Smartmeter Hersteller / Typ | Optionales, durchsuchbares Dropdown mit freier Eingabe (maximal 120 Zeichen). Vorhandene eigene Einträge bleiben erhalten. Die Angabe wird nur im Adminbereich der Ortsnetz-Auslastung angezeigt. |
    | **Publish battery and grid power at the measurement point** | Off by default. See [Publish energy data](docs/energy-data-publication.md). |
    | Netzfrequenz (Hz) | Optionaler Frequenz-Sensor des Smartmeters; Hz, mHz und kHz werden automatisch in Hz umgerechnet |
-   | [Höchstalter von Spannung und Netzfrequenz](#veraltete-messwerte) | Standardmäßig 180 Minuten, einstellbar von 0 bis 1440 Minuten. `0` schaltet die Altersprüfung aus. |
+   | [Höchstalter von Spannung und Netzfrequenz](#veraltete-messwerte) | Neue Einrichtung: 180 Minuten. Bei bestehenden Installationen ist die Prüfung zunächst aus (`0`). Einstellbar von 0 bis 1440 Minuten. |
    | [Notstromstatus übertragen](#notstrommeldungen) | Optionaler Schalter. Zum Senden einschalten. |
    | Notstrom-Statussensor und Zustände | Optionaler `sensor` oder `binary_sensor`. Bei einem Statussensor die aktiven und inaktiven Zustände zuordnen. |
    | Batterie-Ladezustand / SOC (%) | Optionaler Sensor für den aktuellen Ladezustand, 0 bis 100 % |
@@ -126,16 +126,20 @@ SOC, Batteriekapazität und Netzleistung sind für alle Nutzer direkt sichtbar u
 | Leistungsfaktor gesamt | Vorhandener Sensor mit einem Wert von 0 bis 1 oder in Prozent |
 | Scheinleistung gesamt | Vorhandener Sensor in VA oder kVA |
 | Stromstärke L1, L2, L3 | Je ein vorhandener Sensor in A oder mA |
-| [Spannung L1, L2, L3: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Je ein vorhandener 5-Minuten-Statistiksensor mit kompatibler Spannungseinheit, z. B. V oder mV |
-| [Netzfrequenz: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Je ein vorhandener 5-Minuten-Statistiksensor in Hz, mHz oder kHz |
+| [Spannung L1, L2, L3: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Automatisch berechnen oder vorhandene 5-Minuten-Statistiksensoren mit kompatibler Spannungseinheit zuordnen |
+| [Netzfrequenz: Minimum, Maximum, Durchschnitt](#minimum-maximum-und-durchschnitt) | Automatisch berechnen oder vorhandene 5-Minuten-Statistiksensoren in Hz, mHz oder kHz zuordnen |
 
-Alle zusätzlichen Messfelder können leer bleiben. Die Integration liest nur die zugeordneten Sensorzustände und fragt keine zusätzlichen Geräte ab. Netzleistung darf nicht durch Wechselrichterleistung oder die Leistung nur einer Phase ersetzt werden. Sensoren mit umgekehrtem Vorzeichen müssen vor der Auswahl passend umgerechnet werden. kW werden nach W, kVA nach VA, mA nach A und ein Leistungsfaktor in Prozent nach 0 bis 1 umgerechnet.
+Alle zusätzlichen Messfelder können leer bleiben. Die Integration nutzt nur die zugeordneten Sensoren und fragt keine zusätzlichen Geräte ab. Netzleistung darf nicht durch Wechselrichterleistung oder die Leistung nur einer Phase ersetzt werden. Sensoren mit umgekehrtem Vorzeichen müssen vor der Auswahl passend umgerechnet werden. kW werden nach W, kVA nach VA, mA nach A und ein Leistungsfaktor in Prozent nach 0 bis 1 umgerechnet.
 
 ### Minimum, Maximum und Durchschnitt
 
 Für jede Phase L1, L2 und L3 sowie für die Netzfrequenz gibt es drei optionale Statistikfelder. **Durchschnitt**, **Mittelwert** und die englische Beschriftung **Mean** bezeichnen hier denselben Wert; das API-Feld endet auf `_avg`.
 
-Dieses Beispiel für die `configuration.yaml` berechnet Minimum, Maximum und Mittelwert für L1 über die letzten fünf Minuten. Ersetze `sensor.spannung_l1` durch deinen Spannungssensor.
+**Automatisch (ohne zusätzliche Statistik-Helfer):** Aktiviere unter **Konfigurieren** den Schalter **5-Minuten-Statistik automatisch berechnen** (auch bei der Einrichtung verfügbar, standardmäßig aus). Die Integration erfasst gemeldete Messwerte der bereits ausgewählten Spannungssensoren und der optionalen Netzfrequenz. Änderungen und erneute Meldungen eines unveränderten Werts zählen jeweils als eine Messung; der Mittelwert ist der arithmetische, nicht zeitgewichtete Mittelwert dieser Meldungen. Pro Messgröße wird nur ein Satz aus Minimum, Maximum und Mittelwert übermittelt. Sobald für eine Messgröße mindestens ein manueller Statistiksensor zugeordnet ist, hat diese gesamte manuelle Gruppe Vorrang; automatische und manuelle Werte werden nicht gemischt.
+
+Die erste reguläre Übertragung nach fünf Minuten kann die automatische Statistik enthalten. Neustart, Neuladen und Notstrom unterbrechen die Erfassung; bei konfiguriertem Notstromstatus muss der Netzbetrieb während des ganzen Intervalls bestätigt sein. Ungültige Meldungen, nicht gemessene Phasen und Messgrößen ohne gültige Meldung werden ausgelassen. Eine aktuelle gültige Quellmessung ist weiterhin erforderlich. Die Auflösung hängt von den Meldungen des Smartmeters an Home Assistant ab; die Integration kann keine schnelleren, nicht gemeldeten Spannungsspitzen rekonstruieren. Es werden keine neuen Entitäten angelegt und keine zusätzlichen API-Aufrufe ausgeführt.
+
+**Manuell (wie bisher):** Dieses Beispiel für die `configuration.yaml` berechnet Minimum, Maximum und Mittelwert für L1 über die letzten fünf Minuten. Ersetze `sensor.spannung_l1` durch deinen Spannungssensor.
 
 ```yaml
 sensor:
@@ -174,11 +178,11 @@ Füge die drei Listeneinträge unter einem bestehenden `sensor:` ein. Bei `senso
 | Spannung L3 | `l3_v_min` | `l3_v_max` | `l3_v_avg` | V |
 | Netzfrequenz | `grid_frequency_hz_min` | `grid_frequency_hz_max` | `grid_frequency_hz_avg` | Hz |
 
-Die Integration berechnet diese Statistiken **nicht selbst**. Die ausgewählten Sensoren müssen Minimum, Maximum und arithmetischen Durchschnitt über dasselbe **fünfminütige Messintervall** bereitstellen. Tageswerte oder Werte seit dem letzten Gerätestart passen nicht zu diesem Intervall. Die Sensoren für die aktuellen Phasenspannungen bleiben unabhängig davon erforderlich; Statistikwerte ersetzen sie nicht.
+Bei manueller Zuordnung müssen die ausgewählten Sensoren Minimum, Maximum und arithmetischen Durchschnitt über dasselbe **fünfminütige Messintervall** bereitstellen. Tageswerte oder Werte seit dem letzten Gerätestart passen nicht zu diesem Intervall. Die Sensoren für die aktuellen Phasenspannungen bleiben unabhängig davon erforderlich; Statistikwerte ersetzen sie nicht.
 
-Du kannst auch nur einzelne Statistikfelder zuordnen; nicht vorhandene Werte bleiben leer. Alle verfügbaren Werte einer Messgröße müssen `Minimum <= Durchschnitt <= Maximum` erfüllen, auch wenn nur zwei Werte vorhanden sind. Bei einem Widerspruch lässt die Integration die Statistikfelder dieser Messgröße weg und schreibt einen Hinweis ins Protokoll; die übrige Messung wird weiterhin gesendet.
+Du kannst auch nur einzelne Statistikfelder manuell zuordnen; die übrigen Felder dieser Messgröße bleiben dann leer. Alle verfügbaren Werte einer Messgröße müssen `Minimum <= Durchschnitt <= Maximum` erfüllen, auch wenn nur zwei Werte vorhanden sind. Bei einem Widerspruch lässt die Integration die Statistikfelder dieser Messgröße weg und schreibt einen Hinweis ins Protokoll; die übrige Messung wird weiterhin gesendet.
 
-Für Spannungsstatistiken sind Werte größer 0 bis einschließlich 500 V zulässig; `-1` kennzeichnet einen nicht gemessenen Wert. Frequenzstatistiken müssen zwischen 45 und 55 Hz liegen; dort ist `-1` nicht zulässig. Fehlende Statistikwerte werden nicht durch `0` ersetzt. Die vollständige Feldbeschreibung steht in der [API-Dokumentation](API.md#dynamische-messwerte).
+Die automatische Spannungsstatistik verwendet wie die aktuelle Phasenspannung Werte von 150 bis 300 V. Für manuell zugeordnete Spannungsstatistiken sind Werte größer 0 bis einschließlich 500 V zulässig; `-1` kennzeichnet einen nicht gemessenen Wert. Frequenzstatistiken müssen zwischen 45 und 55 Hz liegen; dort ist `-1` nicht zulässig. Fehlende Statistikwerte werden nicht durch `0` ersetzt. Die vollständige Feldbeschreibung steht in der [API-Dokumentation](API.md#dynamische-messwerte).
 
 ### Einheiten und Validierung
 
@@ -193,11 +197,10 @@ Bei einer Basis-URL ergänzt die Integration automatisch `/v1/measurements`. Ein
 Fällt ein Messgerät aus, bleibt in Home Assistant je nach Integration der letzte Wert stehen. Damit er nicht weiter als aktuelle Messung gesendet wird, prüft die Integration das Alter der Phasenspannungen und der Netzfrequenz:
 
 - Maßgeblich ist, wann der Sensor zuletzt gemeldet hat (`last_reported`), auch wenn der Wert dabei gleich geblieben ist.
-- Manche Integrationen, zum Beispiel MQTT, melden unveränderte Werte nicht erneut. Deshalb gilt ein anderer Messwert desselben Geräts, etwa die Leistung, als Lebenszeichen. Diagnosewerte wie WLAN-Signal oder Laufzeit zählen nicht. Bei Sensoren ohne Gerät, etwa Template-Sensoren, zählt nur der Sensor selbst.
+- Manche Integrationen, zum Beispiel MQTT, melden unveränderte Werte nicht erneut. Ein gültiger Messwert desselben Geräts und derselben Integration, etwa die Leistung, gilt dann als Lebenszeichen. Diagnosewerte, unbekannte Zustände und nicht verfügbare Sensoren zählen nicht. Sensoren ohne Gerätezuordnung werden einzeln geprüft.
 - Ändert sich dabei länger als das Höchstalter kein einziger dieser Messwerte, etwa bei einer MQTT-Steckdose ohne Last, pausiert die Übertragung bis zur nächsten Änderung. In diesem Fall das Höchstalter erhöhen oder die Prüfung mit `0` ausschalten.
-- Solange mindestens eine gemessene Phase aktuell ist, werden alle Phasen wie bisher gesendet.
-- Sind alle gemessenen Phasen veraltet, entfällt die Übertragung, bis wieder Werte eintreffen. Das Protokoll enthält dazu eine einmalige Warnung. Ein eingerichteter Notstromstatus wird weiterhin gemeldet, dann ohne Spannungswerte.
-- Ist nur die Netzfrequenz veraltet, wird nur sie weggelassen.
+- Ist eine ausgewählte Spannungsquelle veraltet, pausiert die Übertragung bis zum nächsten gültigen Bericht dieser Quelle. Das Protokoll nennt die betroffenen Sensoren. Ein eingerichteter Notstromstatus wird weiterhin ohne Spannungswerte gemeldet.
+- Ist nur die Quelle der Netzfrequenz veraltet, fehlen die Frequenz und ihre Statistikwerte. Die Spannungen werden weiterhin gesendet.
 
 Meldet dein Smartmeter laufend neue Werte, kannst du das Höchstalter unter **Konfigurieren** senken, zum Beispiel auf 15 Minuten. PV-Forecast, SOC, Leistung und die weiteren Messfelder werden nicht auf ihr Alter geprüft.
 
