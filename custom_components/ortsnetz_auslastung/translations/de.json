@@ -36,6 +36,7 @@
           "publish_energy_data": "Batterie und Netzleistung am Messpunkt veröffentlichen",
           "auto_statistics": "5-Minuten-Statistik automatisch berechnen",
           "grid_frequency_entity": "Netzfrequenz (Hz) – optional",
+          "max_age_minutes": "Höchstalter von Spannung und Netzfrequenz (0 = aus)",
           "battery_soc_percent_entity": "Batterie-Ladezustand / SOC (%) – optional",
           "battery_capacity": "Nutzbare Batteriekapazität (kWh) – optional",
           "grid_power_w_entity": "Netzleistung gesamt (W) – optional",
@@ -52,6 +53,7 @@
         "data_description": {
           "auto_statistics": "Ermittelt Minimum, Maximum und arithmetischen Mittelwert aus den gemeldeten Phasenspannungen und der Netzfrequenz. Manuell zugeordnete Statistikfelder haben je Messgröße Vorrang. Standardmäßig aus.",
           "publish_energy_data": "Zeigt Batteriekapazität, Ladezustand sowie Netzbezug und Einspeisung auf der öffentlichen Karte. Das Ausschalten blendet auch den Verlauf am Messpunkt aus.",
+          "max_age_minutes": "Prüft jede Messquelle einzeln. Gültige Messwerte desselben Geräts gelten als Lebenszeichen. Bei bestehenden Installationen ist die Prüfung zunächst aus.",
           "smartmeter_model": "Modell auswählen oder eigenen Namen eingeben (maximal 120 Zeichen). Optional; die Liste ist keine Kompatibilitätsgarantie.",
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
           "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",
@@ -115,6 +117,7 @@
           "publish_energy_data": "Batterie und Netzleistung am Messpunkt veröffentlichen",
           "auto_statistics": "5-Minuten-Statistik automatisch berechnen",
           "grid_frequency_entity": "Netzfrequenz (Hz) – optional",
+          "max_age_minutes": "Höchstalter von Spannung und Netzfrequenz (0 = aus)",
           "battery_soc_percent_entity": "Batterie-Ladezustand / SOC (%) – optional",
           "battery_capacity": "Nutzbare Batteriekapazität (kWh) – optional",
           "grid_power_w_entity": "Netzleistung gesamt (W) – optional",
@@ -131,6 +134,7 @@
         "data_description": {
           "auto_statistics": "Ermittelt Minimum, Maximum und arithmetischen Mittelwert aus den gemeldeten Phasenspannungen und der Netzfrequenz. Manuell zugeordnete Statistikfelder haben je Messgröße Vorrang. Standardmäßig aus.",
           "publish_energy_data": "Zeigt Batteriekapazität, Ladezustand sowie Netzbezug und Einspeisung auf der öffentlichen Karte. Das Ausschalten blendet auch den Verlauf am Messpunkt aus.",
+          "max_age_minutes": "Prüft jede Messquelle einzeln. Gültige Messwerte desselben Geräts gelten als Lebenszeichen. Bei bestehenden Installationen ist die Prüfung zunächst aus.",
           "smartmeter_model": "Modell auswählen oder eigenen Namen eingeben (maximal 120 Zeichen). Optional; die Liste ist keine Kompatibilitätsgarantie.",
           "battery_capacity": "Nutzbare Kapazität von 0 bis 150 kWh eintragen, nicht den aktuellen Energieinhalt.",
           "grid_power_w_entity": "Am Hausanschluss: positiv = Netzbezug, negativ = Einspeisung. Nicht die Wechselrichterleistung auswählen.",

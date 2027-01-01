@@ -10,7 +10,16 @@ from homeassistant.helpers import selector
 from homeassistant.helpers import config_validation as cv
 
 from .const import CONF_API_URL, CONF_GRID_FREQUENCY_ENTITY, CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY, CONF_LATITUDE, CONF_LONGITUDE, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY, CONF_SMARTMETER_MODEL, DOMAIN
-from .const import ADDITIONAL_MEASUREMENT_UNITS, CONF_AUTO_STATISTICS, CONF_BATTERY_CAPACITY, CONF_EMERGENCY_POWER_ENTITY, CONF_PUBLISH_ENERGY_DATA, OPTIONAL_MEASUREMENT_UNITS
+from .const import (
+    ADDITIONAL_MEASUREMENT_UNITS,
+    CONF_AUTO_STATISTICS,
+    CONF_BATTERY_CAPACITY,
+    CONF_EMERGENCY_POWER_ENTITY,
+    CONF_MAX_AGE_MINUTES,
+    CONF_PUBLISH_ENERGY_DATA,
+    DEFAULT_MAX_AGE_MINUTES,
+    OPTIONAL_MEASUREMENT_UNITS,
+)
 from .smartmeters import SMARTMETER_MODELS
 from .const import (
     CONF_EMERGENCY_POWER_ENABLED, CONF_EMERGENCY_POWER_ACTIVE_STATES,
@@ -119,6 +128,9 @@ def _settings_schema(hass, values: dict) -> vol.Schema:
         (vol.Required(PHASE_VOLTAGES_SECTION), section(vol.Schema(phase_fields), {"collapsed": False})),
         _required_field(CONF_PUBLISH_ENERGY_DATA, selector.BooleanSelector(), values, False),
         _optional_field(CONF_GRID_FREQUENCY_ENTITY, entity_selector, values),
+        _required_field(CONF_MAX_AGE_MINUTES, selector.NumberSelector(selector.NumberSelectorConfig(
+            min=0, max=1440, step=1, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX,
+        )), values, DEFAULT_MAX_AGE_MINUTES),
         _required_field(CONF_AUTO_STATISTICS, selector.BooleanSelector(), values, False),
         _required_field(CONF_EMERGENCY_POWER_ENABLED, selector.BooleanSelector(), values,
                         bool(values.get(CONF_EMERGENCY_POWER_ENTITY))),
@@ -185,7 +197,8 @@ class OrtsnetzOptionsFlow(config_entries.OptionsFlow):
     """Edit non-secret settings after setup."""
 
     async def async_step_init(self, user_input=None):
-        values, errors = {**self.config_entry.data, **self.config_entry.options}, {}
+        values = {CONF_MAX_AGE_MINUTES: 0, **self.config_entry.data, **self.config_entry.options}
+        errors = {}
         if user_input is not None:
             data = _flatten_sections(user_input)
             errors = _validate_settings(data)

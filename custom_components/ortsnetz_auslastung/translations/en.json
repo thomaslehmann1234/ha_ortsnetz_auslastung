@@ -36,6 +36,7 @@
           "publish_energy_data": "Publish battery and grid power data at this map point",
           "auto_statistics": "Calculate five-minute statistics automatically",
           "grid_frequency_entity": "Grid frequency (Hz) – optional",
+          "max_age_minutes": "Maximum age of voltages and grid frequency (0 = off)",
           "battery_soc_percent_entity": "Battery state of charge / SOC (%) – optional",
           "battery_capacity": "Usable battery capacity (kWh) – optional",
           "grid_power_w_entity": "Total grid power (W) – optional",
@@ -52,6 +53,7 @@
         "data_description": {
           "auto_statistics": "Calculates minimum, maximum and arithmetic mean from reported phase voltages and grid frequency. Manual statistic assignments take precedence for each quantity. Off by default.",
           "publish_energy_data": "Shows battery capacity, state of charge, grid import and export on the public map. Turning this off also hides the point's history for these values.",
+          "max_age_minutes": "Checks each measurement source separately. Valid readings from the same device count as a sign of life. The check is initially off for existing installations.",
           "smartmeter_model": "Select a model or enter your own name (maximum 120 characters). Optional; the list does not guarantee compatibility.",
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
           "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",
@@ -115,6 +117,7 @@
           "publish_energy_data": "Publish battery and grid power data at this map point",
           "auto_statistics": "Calculate five-minute statistics automatically",
           "grid_frequency_entity": "Grid frequency (Hz) – optional",
+          "max_age_minutes": "Maximum age of voltages and grid frequency (0 = off)",
           "battery_soc_percent_entity": "Battery state of charge / SOC (%) – optional",
           "battery_capacity": "Usable battery capacity (kWh) – optional",
           "grid_power_w_entity": "Total grid power (W) – optional",
@@ -131,6 +134,7 @@
         "data_description": {
           "auto_statistics": "Calculates minimum, maximum and arithmetic mean from reported phase voltages and grid frequency. Manual statistic assignments take precedence for each quantity. Off by default.",
           "publish_energy_data": "Shows battery capacity, state of charge, grid import and export on the public map. Turning this off also hides the point's history for these values.",
+          "max_age_minutes": "Checks each measurement source separately. Valid readings from the same device count as a sign of life. The check is initially off for existing installations.",
           "smartmeter_model": "Select a model or enter your own name (maximum 120 characters). Optional; the list does not guarantee compatibility.",
           "battery_capacity": "Enter the usable capacity from 0 to 150 kWh, not the current energy content.",
           "grid_power_w_entity": "At the grid connection: positive = import, negative = export. Do not select inverter output power.",

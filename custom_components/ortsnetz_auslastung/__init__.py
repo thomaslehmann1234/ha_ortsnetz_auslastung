@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, State, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_state_report_event, async_track_time_interval
@@ -23,7 +24,13 @@ from homeassistant.util.unit_conversion import (
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_API_URL, CONF_GRID_FREQUENCY_ENTITY, CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY, CONF_LATITUDE, CONF_LONGITUDE, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY, CONF_SMARTMETER_MODEL, DOMAIN, MAX_PHASE_VOLTAGE_V, MIN_PHASE_VOLTAGE_V, PLATFORMS, status_signal, storage_recommendation_signal
-from .const import CONF_AUTO_STATISTICS, CONF_BATTERY_CAPACITY, CONF_PUBLISH_ENERGY_DATA, OPTIONAL_MEASUREMENT_UNITS
+from .const import (
+    CONF_AUTO_STATISTICS,
+    CONF_BATTERY_CAPACITY,
+    CONF_MAX_AGE_MINUTES,
+    CONF_PUBLISH_ENERGY_DATA,
+    OPTIONAL_MEASUREMENT_UNITS,
+)
 from .emergency import emergency_entity, emergency_status
 from .automatic_statistics import AutomaticStatistics, STATISTIC_SOURCES, SUFFIXES
 
@@ -64,6 +71,74 @@ def _state_value(state: State | None, unit: str | None, *, warn: bool = True) ->
     if warn:
         _LOGGER.warning("Sensor %s liefert %s, erwartet wird %s", state.entity_id, state_unit, unit)
     return None
+
+
+def _valid_report(state: State | None, since: datetime, expected_unit: str | None) -> bool:
+    """Require a recent numeric report; apply the normal limits to voltage and frequency."""
+    if state is None or state.last_reported < since:
+        return False
+    if expected_unit is None:
+        unit = state.attributes.get("unit_of_measurement")
+        if unit in ElectricPotentialConverter.VALID_UNITS:
+            expected_unit = "V"
+        elif unit in FrequencyConverter.VALID_UNITS:
+            expected_unit = "Hz"
+    value = _state_value(state, expected_unit, warn=False)
+    if value is None:
+        return False
+    if expected_unit == "V":
+        return MIN_PHASE_VOLTAGE_V <= value <= MAX_PHASE_VOLTAGE_V
+    if expected_unit == "Hz":
+        return 45 <= value <= 55
+    return True
+
+
+def _reported_since(
+    hass: HomeAssistant, entity_id: str, since: datetime, unit: str, source_units: dict[str, str],
+) -> bool:
+    """Check a source and valid reports from the same registered measuring device."""
+    if _valid_report(hass.states.get(entity_id), since, unit):
+        return True
+    registry = er.async_get(hass)
+    entity = registry.async_get(entity_id)
+    if entity is None or not entity.device_id:
+        return False
+    # Some MQTT sensors suppress identical reports. A valid measurement from
+    # the same device and integration entry still shows that the device is reporting.
+    return any(
+        _valid_report(hass.states.get(other.entity_id), since, source_units.get(other.entity_id))
+        for other in er.async_entries_for_device(registry, entity.device_id)
+        if other.entity_id != entity_id
+        and other.domain == entity.domain
+        and other.platform == entity.platform
+        and other.config_entry_id == entity.config_entry_id
+        and other.entity_category is None
+    )
+
+
+def _has_stale_sources(
+    hass: HomeAssistant, entry: ConfigEntry, name: str, entity_ids: list[str],
+    max_age: float, measured_at: datetime, unit: str, source_units: dict[str, str],
+) -> bool:
+    """Flag any stale source and log once per interrupted group."""
+    if not entity_ids or not max_age:
+        return False
+    since = measured_at - timedelta(minutes=max_age)
+    stale = [entity_id for entity_id in dict.fromkeys(entity_ids)
+             if not _reported_since(hass, entity_id, since, unit, source_units)]
+    runtime = getattr(entry, "runtime_data", None)
+    logged = runtime["stale"] if runtime is not None else set()
+    if stale and name not in logged:
+        logged.add(name)
+        _LOGGER.warning(
+            "Ortsnetz-Auslastung sendet keine %s: Seit mehr als %g Minuten keine neuen Werte von %s; "
+            "Gerät prüfen oder das Höchstalter unter Konfigurieren anpassen",
+            name, max_age, ", ".join(stale),
+        )
+    elif not stale and name in logged:
+        logged.remove(name)
+        _LOGGER.info("Ortsnetz-Auslastung sendet wieder %s", name)
+    return bool(stale)
 
 
 def _add_optional_measurements(hass: HomeAssistant, data: dict, payload: dict) -> None:
@@ -162,7 +237,20 @@ def _prepare_measurement(
         -1.0 if data.get(key) in (None, "", "-1", -1) else _value(hass, data[key], "V")
         for key in (CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY)
     ]
-    if emergency is not None and (emergency or any(value is None or (value != -1 and not MIN_PHASE_VOLTAGE_V <= value <= MAX_PHASE_VOLTAGE_V) for value in values)):
+    measured_at = observed_at or datetime.now(UTC)
+    max_age = data.get(CONF_MAX_AGE_MINUTES, 0)
+    source_units = {
+        data[key]: unit for key, unit in reversed(STATISTIC_SOURCES.values())
+        if data.get(key) not in (None, "", "-1", -1)
+    }
+    measured = [
+        data[key] for key, value in zip((CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY), values)
+        if value not in (None, -1)
+    ]
+    voltages_stale = not emergency and not any(value is None for value in values) and _has_stale_sources(
+        hass, entry, "Spannungswerte", measured, max_age, measured_at, "V", source_units,
+    )
+    if emergency is not None and (emergency or voltages_stale or any(value is None or (value != -1 and not MIN_PHASE_VOLTAGE_V <= value <= MAX_PHASE_VOLTAGE_V) for value in values)):
         # An explicitly mapped signal can be reported even when the smartmeter is off.
         # Never present backup-circuit voltage as public-grid voltage.
         values = [-1.0, -1.0, -1.0]
@@ -181,10 +269,12 @@ def _prepare_measurement(
             ", ".join(invalid_phases), MIN_PHASE_VOLTAGE_V, MAX_PHASE_VOLTAGE_V,
         )
         return None
+    if emergency is None and voltages_stale:
+        return None
     if emergency is None and all(value == -1 for value in values):
         _LOGGER.warning("Ortsnetz-Auslastung sendet keine Messung: Mindestens eine Phase muss gemessen werden")
         return None
-    observed = (observed_at or datetime.now(UTC)).replace(microsecond=0)
+    observed = measured_at.replace(microsecond=0)
     runtime = getattr(entry, "runtime_data", None)
     if runtime is not None:
         # The API's idempotency key has second precision. Rapid on/off events
@@ -225,6 +315,7 @@ def _prepare_measurement(
             payload["pv_forecast_kwh"] = forecast_kwh
 
     frequency_hz = None
+    frequency_stale = False
     frequency_entity = data.get(CONF_GRID_FREQUENCY_ENTITY)
     if frequency_entity:
         frequency_hz = _value(hass, frequency_entity, "Hz")
@@ -233,8 +324,15 @@ def _prepare_measurement(
         elif not 45 <= frequency_hz <= 55:
             _LOGGER.warning("Netzfrequenz %g Hz liegt außerhalb von 45 bis 55 Hz und wird nicht gesendet", frequency_hz)
         else:
-            payload["grid_frequency_hz"] = frequency_hz
+            frequency_stale = _has_stale_sources(
+                hass, entry, "Netzfrequenz", [frequency_entity], max_age, measured_at, "Hz", source_units,
+            )
+            if not frequency_stale:
+                payload["grid_frequency_hz"] = frequency_hz
     _add_optional_measurements(hass, data, payload)
+    if frequency_stale:
+        for suffix in SUFFIXES:
+            payload.pop(f"grid_frequency_hz_{suffix}", None)
     if statistics and data.get(CONF_AUTO_STATISTICS) is True and (not entity_id or emergency is False):
         for prefix in STATISTIC_SOURCES:
             # No statistics for an excluded/unavailable current measurement.
@@ -321,7 +419,7 @@ async def _send_measurement(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    entry.runtime_data = {"send_lock": asyncio.Lock(), "last_observed": None}
+    entry.runtime_data = {"send_lock": asyncio.Lock(), "last_observed": None, "stale": set()}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     data = {**entry.data, **entry.options}
     backup_entity = emergency_entity(data)

@@ -10,6 +10,7 @@ Diese Anleitung richtet sich an Personen, die eine Home-Assistant-Instanz betreu
 - [Integration einrichten](#3-integration-einrichten)
 - [Notstrommeldungen](#notstrommeldungen)
 - [Minimum, Maximum und Durchschnitt](#minimum-maximum-und-durchschnitt)
+- [Veraltete Messwerte](#veraltete-messwerte)
 - [Prüfung und Fehlerbehebung](#prüfung-und-fehlerbehebung)
 - [API-Beschreibung](API.md)
 
@@ -24,7 +25,7 @@ Für eine Karte der öffentlichen Messpunkte steht zusätzlich das Community-Pro
 - Home Assistant mit installiertem [HACS](https://hacs.xyz/)
 - Mindestens eine numerische `sensor`-Entität für eine gemessene Phase; Spannungswerte mit kompatibler Einheit, z. B. `229.8 V` oder `229800 mV`. Nicht gemessene Phasen bleiben leer oder erhalten direkt `-1`.
 
-Beim Einrichten legt die Integration zusätzlich die Entitäten **Netzspannungsstatus** und **Batteriespeicherempfehlung** an; ihre Werte erscheinen nach der ersten erfolgreichen Übertragung. Der Netzspannungsstatus ist der jeweils schlechteste Phasenstatus (`Normal`, `Warnung` oder `Kritisch`); die Attribute `L1`, `L2` und `L3` zeigen die Einzelbewertungen. Die Batteriespeicherempfehlung ist bei Überspannung `Laden`, bei Unterspannung `Entladen` und bei normaler Spannung `Keine Aktion`. Bei gleichzeitiger Über- und Unterspannung hat `Entladen` Vorrang. Beide Werte kommen in der Antwort der bestehenden Messübertragung zurück und erzeugen keinen zusätzlichen API-Aufruf. Schlägt eine Übertragung auch im zweiten Versuch fehl oder wird sie wegen eines fehlenden oder unplausiblen Spannungswerts übersprungen, sind beide Entitäten nicht verfügbar, bis die API wieder einen gültigen Wert liefert.
+Beim Einrichten legt die Integration zusätzlich die Entitäten **Netzspannungsstatus** und **Batteriespeicherempfehlung** an; ihre Werte erscheinen nach der ersten erfolgreichen Übertragung. Der Netzspannungsstatus ist der jeweils schlechteste Phasenstatus (`Normal`, `Warnung` oder `Kritisch`); die Attribute `L1`, `L2` und `L3` zeigen die Einzelbewertungen. Die Batteriespeicherempfehlung ist bei Überspannung `Laden`, bei Unterspannung `Entladen` und bei normaler Spannung `Keine Aktion`. Bei gleichzeitiger Über- und Unterspannung hat `Entladen` Vorrang. Beide Werte kommen in der Antwort der bestehenden Messübertragung zurück und erzeugen keinen zusätzlichen API-Aufruf. Schlägt eine Übertragung auch im zweiten Versuch fehl oder wird sie wegen eines fehlenden, veralteten oder unplausiblen Spannungswerts übersprungen, sind beide Entitäten nicht verfügbar, bis die API wieder einen gültigen Wert liefert.
 
 - Optional: Eine numerische Forecast-Sensor-Entität mit dem erwarteten PV-Tagesertrag in kWh
 - Optional: Eine numerische Sensor-Entität für die Netzfrequenz mit kompatibler Einheit, z. B. `50.01 Hz` oder `50010 mHz`
@@ -84,6 +85,7 @@ Warte, bis Home Assistant wieder vollständig erreichbar ist.
    | Smartmeter Hersteller / Typ | Optionales, durchsuchbares Dropdown mit freier Eingabe (maximal 120 Zeichen). Vorhandene eigene Einträge bleiben erhalten. Die Angabe wird nur im Adminbereich der Ortsnetz-Auslastung angezeigt. |
    | **Publish battery and grid power at the measurement point** | Off by default. See [Publish energy data](docs/energy-data-publication.md). |
    | Netzfrequenz (Hz) | Optionaler Frequenz-Sensor des Smartmeters; Hz, mHz und kHz werden automatisch in Hz umgerechnet |
+   | [Höchstalter von Spannung und Netzfrequenz](#veraltete-messwerte) | Neue Einrichtung: 180 Minuten. Bei bestehenden Installationen ist die Prüfung zunächst aus (`0`). Einstellbar von 0 bis 1440 Minuten. |
    | [Notstromstatus übertragen](#notstrommeldungen) | Optionaler Schalter. Zum Senden einschalten. |
    | Notstrom-Statussensor und Zustände | Optionaler `sensor` oder `binary_sensor`. Bei einem Statussensor die aktiven und inaktiven Zustände zuordnen. |
    | Batterie-Ladezustand / SOC (%) | Optionaler Sensor für den aktuellen Ladezustand, 0 bis 100 % |
@@ -190,6 +192,18 @@ Fehlende oder ungültige optionale Werte werden mit einem Protokollhinweis ausge
 
 Bei einer Basis-URL ergänzt die Integration automatisch `/v1/measurements`. Eine bereits vollständige Endpunkt-URL bleibt unverändert.
 
+### Veraltete Messwerte
+
+Fällt ein Messgerät aus, bleibt in Home Assistant je nach Integration der letzte Wert stehen. Damit er nicht weiter als aktuelle Messung gesendet wird, prüft die Integration das Alter der Phasenspannungen und der Netzfrequenz:
+
+- Maßgeblich ist, wann der Sensor zuletzt gemeldet hat (`last_reported`), auch wenn der Wert dabei gleich geblieben ist.
+- Manche Integrationen, zum Beispiel MQTT, melden unveränderte Werte nicht erneut. Ein gültiger Messwert desselben Geräts und derselben Integration, etwa die Leistung, gilt dann als Lebenszeichen. Diagnosewerte, unbekannte Zustände und nicht verfügbare Sensoren zählen nicht. Sensoren ohne Gerätezuordnung werden einzeln geprüft.
+- Ändert sich dabei länger als das Höchstalter kein einziger dieser Messwerte, etwa bei einer MQTT-Steckdose ohne Last, pausiert die Übertragung bis zur nächsten Änderung. In diesem Fall das Höchstalter erhöhen oder die Prüfung mit `0` ausschalten.
+- Ist eine ausgewählte Spannungsquelle veraltet, pausiert die Übertragung bis zum nächsten gültigen Bericht dieser Quelle. Das Protokoll nennt die betroffenen Sensoren. Ein eingerichteter Notstromstatus wird weiterhin ohne Spannungswerte gemeldet.
+- Ist nur die Quelle der Netzfrequenz veraltet, fehlen die Frequenz und ihre Statistikwerte. Die Spannungen werden weiterhin gesendet.
+
+Meldet dein Smartmeter laufend neue Werte, kannst du das Höchstalter unter **Konfigurieren** senken, zum Beispiel auf 15 Minuten. PV-Forecast, SOC, Leistung und die weiteren Messfelder werden nicht auf ihr Alter geprüft.
+
 ### Übertragung und Änderungen
 
 Die Integration wartet beim HA-Neustart auf den vollständigen Start von Home Assistant. Danach sendet sie die erste Messung und startet den Fünf-Minuten-Timer. Ist Home Assistant bei der Einrichtung oder beim Neuladen der Integration bereits gestartet, wird sofort gesendet. Einzelne Sensoren können trotzdem noch nicht verfügbar sein; dafür gelten weiterhin die beschriebenen Prüfungen. Die Kartenansicht aktualisiert sich im Live-Modus alle 15 Minuten; ein manuelles Neuladen zeigt den neuen Standort sofort.
@@ -217,6 +231,7 @@ Nach der Einrichtung sollten die Daten nach spätestens fünf Minuten auf der Ka
 | `422` / `Messung abgelehnt` | Die API hat die Messung abgelehnt. Sensorwerte und Konfiguration prüfen. |
 | `Spannungssensor … ist nicht verfügbar` | Eine ausgewählte Sensor-Entität hat keinen numerischen Wert. Entität und Einheit prüfen. |
 | `Netzfrequenz-Sensor … ist nicht verfügbar` | Der Frequenz-Sensor liefert keinen numerischen Hz-Wert. Entität und Einheit prüfen. |
+| `sendet keine Spannungswerte` / `sendet keine Netzfrequenz` | Die genannten Sensoren haben länger als das [Höchstalter](#veraltete-messwerte) nichts gemeldet. Messgerät und dessen Verbindung prüfen; meldet es nur selten, das Höchstalter erhöhen. |
 | `PV-Forecast wird nicht gesendet: Anlagengröße (kWp) fehlt` | Unter **Konfigurieren** die tatsächliche PV-Anlagengröße eintragen oder den Forecast-Sensor entfernen. Spannungswerte werden weiterhin gesendet. |
 | Kein Standort auf der Karte | Mindestens fünf Minuten warten, Karte neu laden und die HA-Protokolle prüfen. Besteht das Problem weiter, Zeitpunkt und Fehlermeldung an den Server-Admin geben. |
 
