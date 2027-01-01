@@ -10,6 +10,8 @@ from .const import (
     CONF_L1_ENTITY,
     CONF_L2_ENTITY,
     CONF_L3_ENTITY,
+    MAX_PHASE_VOLTAGE_V,
+    MIN_PHASE_VOLTAGE_V,
 )
 
 STATISTIC_SOURCES = {
@@ -66,7 +68,7 @@ class AutomaticStatistics:
         if prefix == "grid_frequency_hz":
             valid = 45 <= value <= 55
         else:
-            valid = 0 < value <= 500
+            valid = MIN_PHASE_VOLTAGE_V <= value <= MAX_PHASE_VOLTAGE_V
         if valid:
             self._samples.setdefault(prefix, _Samples()).add(value)
 

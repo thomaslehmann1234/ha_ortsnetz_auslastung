@@ -19,7 +19,7 @@ def test_arithmetic_mean_includes_repeated_reports_and_resets():
 
 def test_invalid_values_and_exclusion_markers_do_not_enter_statistics():
     collector = AutomaticStatistics({"l1_entity": "sensor.l1", "grid_frequency_entity": "sensor.hz"}, True)
-    for value in (None, float("nan"), float("inf"), -1, 0, 501):
+    for value in (None, float("nan"), float("inf"), -1, 0, 149.9, 300.1):
         collector.add("l1_v", value)
     for value in (None, float("nan"), 44.9, 55.1, -1):
         collector.add("grid_frequency_hz", value)
@@ -28,14 +28,14 @@ def test_invalid_values_and_exclusion_markers_do_not_enter_statistics():
 
 def test_plausible_statistics_bounds_and_rounding_order():
     collector = AutomaticStatistics({"l1_entity": "sensor.l1", "grid_frequency_entity": "sensor.hz"}, True)
-    for value in (88, 250, 500):
+    for value in (150, 250, 300):
         collector.add("l1_v", value)
     for _ in range(1000):
         collector.add("grid_frequency_hz", 50.01)
     result = collector.finish_interval(True)
-    assert result["l1_v_min"] == 88
-    assert result["l1_v_max"] == 500
-    assert result["l1_v_avg"] == (88 + 250 + 500) / 3
+    assert result["l1_v_min"] == 150
+    assert result["l1_v_max"] == 300
+    assert result["l1_v_avg"] == (150 + 250 + 300) / 3
     assert result["grid_frequency_hz_min"] == result["grid_frequency_hz_avg"] == result["grid_frequency_hz_max"] == 50.01
 
 

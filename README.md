@@ -180,7 +180,7 @@ Bei manueller Zuordnung müssen die ausgewählten Sensoren Minimum, Maximum und 
 
 Du kannst auch nur einzelne Statistikfelder manuell zuordnen; die übrigen Felder dieser Messgröße bleiben dann leer. Alle verfügbaren Werte einer Messgröße müssen `Minimum <= Durchschnitt <= Maximum` erfüllen, auch wenn nur zwei Werte vorhanden sind. Bei einem Widerspruch lässt die Integration die Statistikfelder dieser Messgröße weg und schreibt einen Hinweis ins Protokoll; die übrige Messung wird weiterhin gesendet.
 
-Für Spannungsstatistiken sind Werte größer 0 bis einschließlich 500 V zulässig; `-1` kennzeichnet einen nicht gemessenen Wert. Frequenzstatistiken müssen zwischen 45 und 55 Hz liegen; dort ist `-1` nicht zulässig. Fehlende Statistikwerte werden nicht durch `0` ersetzt. Die vollständige Feldbeschreibung steht in der [API-Dokumentation](API.md#dynamische-messwerte).
+Die automatische Spannungsstatistik verwendet wie die aktuelle Phasenspannung Werte von 150 bis 300 V. Für manuell zugeordnete Spannungsstatistiken sind Werte größer 0 bis einschließlich 500 V zulässig; `-1` kennzeichnet einen nicht gemessenen Wert. Frequenzstatistiken müssen zwischen 45 und 55 Hz liegen; dort ist `-1` nicht zulässig. Fehlende Statistikwerte werden nicht durch `0` ersetzt. Die vollständige Feldbeschreibung steht in der [API-Dokumentation](API.md#dynamische-messwerte).
 
 ### Einheiten und Validierung
 

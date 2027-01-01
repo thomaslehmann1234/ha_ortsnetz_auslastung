@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from datetime import datetime, UTC
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from unittest.mock import patch
 
@@ -78,7 +78,7 @@ async def test_invalid_source_reports_are_ignored_and_manual_group_is_unchanged(
     hass.states.async_set("sensor.manual", "222", {"unit_of_measurement": "V"})
     with patch("custom_components.ortsnetz_auslastung.async_track_time_interval") as timer:
         entry = await _setup(hass, aioclient_mock, timer, l1_v_min_entity="sensor.manual")
-        for value in ("unknown", "nan", "0", "234"):
+        for value in ("unknown", "nan", "0", "149", "301", "234"):
             hass.states.async_set("sensor.l2", value, {"unit_of_measurement": "V"})
             await _flush(hass)
         hass.states.async_set("sensor.l1", "240", {"unit_of_measurement": "V"})
@@ -90,6 +90,34 @@ async def test_invalid_source_reports_are_ignored_and_manual_group_is_unchanged(
         assert "l1_v_avg" not in payload
         assert payload["l2_v_min"] == payload["l2_v_max"] == 234
         assert "grid_frequency_hz_min" not in payload
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_queued_upload_keeps_the_interval_end_measurement(hass, aioclient_mock):
+    boundary = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=5)
+    delayed = boundary + timedelta(seconds=20)
+    with patch("custom_components.ortsnetz_auslastung.async_track_time_interval") as timer:
+        entry = await _setup(hass, aioclient_mock, timer)
+        hass.states.async_set("sensor.l1", "230", {"unit_of_measurement": "V"})
+        await _flush(hass)
+        async with entry.runtime_data["send_lock"]:
+            timer.call_args.args[1](boundary)
+            await _flush(hass)
+            assert aioclient_mock.call_count == 1
+            hass.states.async_set("sensor.l1", "245", {"unit_of_measurement": "V"})
+            await _flush(hass)
+        with patch("custom_components.ortsnetz_auslastung.datetime", wraps=datetime) as clock:
+            clock.now.return_value = delayed
+            await _flush(hass)
+
+        payload = aioclient_mock.mock_calls[-1][2]
+        assert payload["observed_at"] == boundary.isoformat().replace("+00:00", "Z")
+        assert payload["l1_v"] == payload["l1_v_min"] == payload["l1_v_avg"] == payload["l1_v_max"] == 230
+
+        timer.call_args.args[1](boundary + timedelta(minutes=5))
+        await _flush(hass)
+        payload = aioclient_mock.mock_calls[-1][2]
+        assert payload["l1_v"] == payload["l1_v_min"] == payload["l1_v_avg"] == payload["l1_v_max"] == 245
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
