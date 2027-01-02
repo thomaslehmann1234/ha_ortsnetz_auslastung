@@ -77,6 +77,7 @@ Home Assistant 2026.10 und älter enthalten den Marketplace noch nicht. Dort ins
    | Feld | Wert |
    | --- | --- |
    | API-Adresse | `https://www.ortsnetz-auslastung.de` oder `https://www.ortsnetz-auslastung.de/v1/measurements` |
+   | Privater Messpunkt-Schreib-Token | Optional. Wird vom Server-Admin für einen bestehenden Messpunkt ausgestellt und schaltet gerundete Uploads frei. |
    | Sensor L1 | Sensor-Entität für Phase L1; alternativ `-1` oder leer zum Ausschließen |
    | Sensor L2 | Sensor-Entität für Phase L2; alternativ `-1` oder leer zum Ausschließen |
    | Sensor L3 | Sensor-Entität für Phase L3; alternativ `-1` oder leer zum Ausschließen |
@@ -258,7 +259,7 @@ Auch die Phasenattribute `L1`, `L2` und `L3` liefern jetzt `normal`, `warning` o
 
 ## Datenschutz
 
-Die Integration übermittelt Koordinaten, Zeitstempel, die drei Spannungswerte, Netzfrequenz sowie Angaben zu PV-Anlage und Forecast. Nur bei entsprechender Konfiguration kommen SOC, Batteriekapazität, Netzleistung und die weiteren Messfelder hinzu. Optional wird Hersteller und Typ des Smartmeters übertragen. Die öffentliche Karte zeigt Koordinaten nur gerastert mit etwa 100 Metern Genauigkeit. Die Integration sendet die eingetragenen Koordinaten jedoch ungerundet an den Server; die Rasterung betrifft nur die öffentliche Karte. Verwende bei Bedarf die überschreibbaren Koordinaten, um einen alternativen Standort zu senden.
+Die Integration übermittelt Koordinaten, Zeitstempel, die drei Spannungswerte, Netzfrequenz sowie Angaben zu PV-Anlage und Forecast. Nur bei entsprechender Konfiguration kommen SOC, Batteriekapazität, Netzleistung und die weiteren Messfelder hinzu. Optional wird Hersteller und Typ des Smartmeters übertragen. Die öffentliche Karte zeigt Koordinaten nur gerastert mit etwa 100 Metern Genauigkeit. Für gerundete Uploads stellt der Server-Admin einen privaten Schreib-Token für den bestehenden Messpunkt aus. Trage ihn unter **Konfigurieren → Privater Messpunkt-Schreib-Token** ein. Beim Verknüpfen sendet Home Assistant einmal die gespeicherten Koordinaten. Anschließend verwendet die Integration die bestätigte öffentliche Kennung und Rasterposition zusammen mit dem privaten Token. Messpunkt und Historie bleiben erhalten. Ohne Token verwendet die Integration bis zur Umstellung des Messpunkts den bisherigen Uploadpfad.
 
 Wenn du die Notstromübertragung einschaltest, wird der gemeldete Status am Messpunkt auf der öffentlichen Karte sichtbar.
 

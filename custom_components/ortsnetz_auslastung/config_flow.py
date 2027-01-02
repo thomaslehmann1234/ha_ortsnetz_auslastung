@@ -16,6 +16,7 @@ from .const import (
     CONF_BATTERY_CAPACITY,
     CONF_EMERGENCY_POWER_ENTITY,
     CONF_MAX_AGE_MINUTES,
+    CONF_MEASUREMENT_WRITE_TOKEN,
     CONF_PUBLISH_ENERGY_DATA,
     DEFAULT_MAX_AGE_MINUTES,
     OPTIONAL_MEASUREMENT_UNITS,
@@ -28,6 +29,7 @@ from .const import (
     DEFAULT_EMERGENCY_INACTIVE_STATES,
 )
 from .emergency import UNKNOWN_STATES, status_values
+from .location_binding import write_token_public_id
 
 PHASE_VOLTAGES_SECTION = "phase_voltages"
 ADDITIONAL_MEASUREMENTS_SECTION = "additional_measurements"
@@ -35,7 +37,7 @@ PHASE_FIELDS = (CONF_L1_ENTITY, CONF_L2_ENTITY, CONF_L3_ENTITY)
 PHASE_NOT_MEASURED = "not_measured"
 OPTIONAL_FIELDS = (
     CONF_GRID_FREQUENCY_ENTITY, CONF_PLANT_CAPACITY_KWP, CONF_PV_FORECAST_ENTITY,
-    CONF_SMARTMETER_MODEL, CONF_BATTERY_CAPACITY, CONF_EMERGENCY_POWER_ENTITY,
+    CONF_SMARTMETER_MODEL, CONF_BATTERY_CAPACITY, CONF_EMERGENCY_POWER_ENTITY, CONF_MEASUREMENT_WRITE_TOKEN,
     *(f"{field}_entity" for field in OPTIONAL_MEASUREMENT_UNITS),
 )
 
@@ -69,6 +71,10 @@ def _validate_settings(data: dict) -> dict:
     data[CONF_API_URL] = data[CONF_API_URL].strip()
     if not _valid_api_url(data[CONF_API_URL]):
         return {CONF_API_URL: "invalid_api_url"}
+    token = (data.get(CONF_MEASUREMENT_WRITE_TOKEN) or "").strip()
+    if token and write_token_public_id(token) is None:
+        return {CONF_MEASUREMENT_WRITE_TOKEN: "invalid_measurement_write_token"}
+    data[CONF_MEASUREMENT_WRITE_TOKEN] = token or None
     for key in PHASE_FIELDS:
         value = data[key].strip() or "-1"
         if value == PHASE_NOT_MEASURED:
@@ -126,6 +132,8 @@ def _settings_schema(hass, values: dict) -> vol.Schema:
     )
     fields = dict([
         _required_field(CONF_API_URL, str, values, "https://www.ortsnetz-auslastung.de/v1/measurements"),
+        _optional_field(CONF_MEASUREMENT_WRITE_TOKEN, selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)), values),
         (vol.Required(PHASE_VOLTAGES_SECTION), section(vol.Schema(phase_fields), {"collapsed": False})),
         _required_field(CONF_PUBLISH_ENERGY_DATA, selector.BooleanSelector(), values, False),
         _optional_field(CONF_GRID_FREQUENCY_ENTITY, entity_selector, values),
@@ -196,7 +204,7 @@ class OrtsnetzConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class OrtsnetzOptionsFlow(config_entries.OptionsFlow):
-    """Edit non-secret settings after setup."""
+    """Edit integration settings after setup."""
 
     async def async_step_init(self, user_input=None):
         values = {CONF_MAX_AGE_MINUTES: 0, **self.config_entry.data, **self.config_entry.options}
@@ -205,7 +213,13 @@ class OrtsnetzOptionsFlow(config_entries.OptionsFlow):
             data = _flatten_sections(user_input)
             errors = _validate_settings(data)
             if not errors:
-                return self.async_create_entry(title="", data=data)
+                token = data[CONF_MEASUREMENT_WRITE_TOKEN]
+                old_api = urlsplit(values.get(CONF_API_URL, ""))
+                new_api = urlsplit(data[CONF_API_URL])
+                if token and token == values.get(CONF_MEASUREMENT_WRITE_TOKEN) and old_api.netloc != new_api.netloc:
+                    errors[CONF_MEASUREMENT_WRITE_TOKEN] = "measurement_write_token_host_changed"
+                else:
+                    return self.async_create_entry(title="", data=data)
             values.update(data)
 
         return self.async_show_form(

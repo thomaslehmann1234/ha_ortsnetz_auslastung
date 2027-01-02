@@ -33,6 +33,7 @@
         "description": "Wähle mindestens einen Spannungs-Sensor und die Ziel-API. Nicht gemessene Phasen können leer bleiben oder -1 erhalten.",
         "data": {
           "api_url": "API-Adresse",
+          "measurement_write_token": "Privater Messpunkt-Schreib-Token – optional",
           "publish_energy_data": "Batterie und Netzleistung am Messpunkt veröffentlichen",
           "auto_statistics": "5-Minuten-Statistik automatisch berechnen",
           "grid_frequency_entity": "Netzfrequenz (Hz) – optional",
@@ -52,6 +53,7 @@
           "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
         "data_description": {
+          "measurement_write_token": "Den vom Server-Admin für diesen Messpunkt ausgestellten Token eintragen. Danach kann die Integration mit gerundeten Koordinaten senden.",
           "auto_statistics": "Ermittelt Minimum, Maximum und arithmetischen Mittelwert aus den gemeldeten Phasenspannungen und der Netzfrequenz. Manuell zugeordnete Statistikfelder haben je Messgröße Vorrang. Standardmäßig aus.",
           "publish_energy_data": "Zeigt Batteriekapazität, Ladezustand sowie Netzbezug und Einspeisung auf der öffentlichen Karte. Das Ausschalten blendet auch den Verlauf am Messpunkt aus.",
           "max_age_minutes": "Prüft jede Messquelle einzeln. Gültige Messwerte desselben Geräts gelten als Lebenszeichen. Bei bestehenden Installationen ist die Prüfung zunächst aus.",
@@ -105,6 +107,8 @@
       "no_measured_phase": "Mindestens eine Phase muss einem Spannungs-Sensor zugeordnet sein.",
       "invalid_smartmeter_model": "Verwende höchstens 120 Zeichen für Hersteller und Modell.",
       "invalid_api_url": "Gib eine gültige HTTPS-Adresse ein.",
+      "invalid_measurement_write_token": "Gib den vollständigen Messpunkt-Schreib-Token ein.",
+      "measurement_write_token_host_changed": "Entferne den bisherigen Token oder gib einen Token für den neuen Server ein.",
       "invalid_battery_capacity": "Trage eine gültige Batteriekapazität von 0 bis einschließlich 150 kWh ein.",
       "invalid_emergency_states": "Ordne mindestens je einen aktiven und inaktiven Zustand zu. Werte dürfen sich nicht überschneiden; leere, unknown- und unavailable-Werte sind nicht erlaubt."
     }
@@ -116,6 +120,7 @@
         "description": "Ändere die Übertragungs- und Sensor-Einstellungen.",
         "data": {
           "api_url": "API-Adresse",
+          "measurement_write_token": "Privater Messpunkt-Schreib-Token – optional",
           "publish_energy_data": "Batterie und Netzleistung am Messpunkt veröffentlichen",
           "auto_statistics": "5-Minuten-Statistik automatisch berechnen",
           "grid_frequency_entity": "Netzfrequenz (Hz) – optional",
@@ -135,6 +140,7 @@
           "emergency_power_inactive_states": "Zustände: Notstrom nicht aktiv"
         },
         "data_description": {
+          "measurement_write_token": "Den vom Server-Admin für diesen Messpunkt ausgestellten Token eintragen. Danach kann die Integration mit gerundeten Koordinaten senden.",
           "auto_statistics": "Ermittelt Minimum, Maximum und arithmetischen Mittelwert aus den gemeldeten Phasenspannungen und der Netzfrequenz. Manuell zugeordnete Statistikfelder haben je Messgröße Vorrang. Standardmäßig aus.",
           "publish_energy_data": "Zeigt Batteriekapazität, Ladezustand sowie Netzbezug und Einspeisung auf der öffentlichen Karte. Das Ausschalten blendet auch den Verlauf am Messpunkt aus.",
           "max_age_minutes": "Prüft jede Messquelle einzeln. Gültige Messwerte desselben Geräts gelten als Lebenszeichen. Bei bestehenden Installationen ist die Prüfung zunächst aus.",
@@ -188,6 +194,8 @@
       "no_measured_phase": "Mindestens eine Phase muss einem Spannungs-Sensor zugeordnet sein.",
       "invalid_smartmeter_model": "Verwende höchstens 120 Zeichen für Hersteller und Modell.",
       "invalid_api_url": "Gib eine gültige HTTPS-Adresse ein.",
+      "invalid_measurement_write_token": "Gib den vollständigen Messpunkt-Schreib-Token ein.",
+      "measurement_write_token_host_changed": "Entferne den bisherigen Token oder gib einen Token für den neuen Server ein.",
       "invalid_battery_capacity": "Trage eine gültige Batteriekapazität von 0 bis einschließlich 150 kWh ein.",
       "invalid_emergency_states": "Ordne mindestens je einen aktiven und inaktiven Zustand zu. Werte dürfen sich nicht überschneiden; leere, unknown- und unavailable-Werte sind nicht erlaubt."
     }

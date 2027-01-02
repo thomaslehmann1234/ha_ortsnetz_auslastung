@@ -28,11 +28,13 @@ from .const import (
     CONF_AUTO_STATISTICS,
     CONF_BATTERY_CAPACITY,
     CONF_MAX_AGE_MINUTES,
+    CONF_MEASUREMENT_WRITE_TOKEN,
     CONF_PUBLISH_ENERGY_DATA,
     OPTIONAL_MEASUREMENT_UNITS,
 )
 from .emergency import emergency_entity, emergency_status
 from .emergency_queue import REPLAY_BATCH_SIZE, EmergencyQueue
+from .location_binding import LocationBinding
 from .automatic_statistics import AutomaticStatistics, STATISTIC_SOURCES, SUFFIXES
 
 _LOGGER = logging.getLogger(__name__)
@@ -399,6 +401,8 @@ async def _send_measurement(
         _LOGGER.error("Ortsnetz-Auslastung sendet keine Messung: Die API-Adresse muss mit https:// beginnen; bitte unter Konfigurieren korrigieren")
         return None
 
+    runtime = getattr(entry, "runtime_data", None)
+    binding = runtime.get("location_binding") if runtime is not None else None
     version = None if historical else str((await async_get_integration(hass, DOMAIN)).version)
     session = async_get_clientsession(hass)
     for attempt in range(1 if historical else 2):
@@ -423,7 +427,17 @@ async def _send_measurement(
             payload["integration_version"] = version
         values = (payload["l1_v"], payload["l2_v"], payload["l3_v"])
         try:
-            async with session.post(url, json=payload, timeout=10, allow_redirects=False) as response:
+            upload_url, upload_data = url, payload
+            headers = None
+            if binding is not None:
+                upload = await binding.async_prepare_upload(session, url, payload)
+                if upload is None:
+                    break
+                upload_url, upload_data = upload
+                headers = binding.headers
+            async with session.post(
+                upload_url, json=upload_data, headers=headers, timeout=10, allow_redirects=False,
+            ) as response:
                 if response.status < 300:
                     if historical:
                         return url, payload
@@ -451,10 +465,17 @@ async def _send_measurement(
                         recommendation = None
                     _publish(hass, entry, status, recommendation)
                     return url, payload
-                if response.status in (403, 422):
-                    if response.status == 403:
+                if response.status == 404 and upload_url != url:
+                    _LOGGER.error("Ortsnetz-Auslastung: Der gespeicherte Messpunkt ist am Server nicht verfügbar")
+                    if not historical:
+                        _publish(hass, entry)
+                    return None
+                if response.status in (401, 403, 422):
+                    if response.status == 401:
+                        _LOGGER.error("Ortsnetz-Auslastung: Schreib-Token für diesen Messpunkt ungültig")
+                    elif response.status == 403:
                         _LOGGER.error(
-                            "Ortsnetz-API hat den Standort gesperrt (HTTP 403); Standortangaben prüfen oder den Server-Admin kontaktieren"
+                            "Ortsnetz-API: Standort gesperrt (HTTP 403) oder Schreib-Token erforderlich"
                         )
                     else:
                         _LOGGER.error(
@@ -476,13 +497,20 @@ async def _send_measurement(
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data = {**entry.data, **entry.options}
     backup_entity = emergency_entity(data)
+    url = _measurement_url(data)
+    location = data[CONF_LATITUDE], data[CONF_LONGITUDE]
+    binding = None
+    if token := data.get(CONF_MEASUREMENT_WRITE_TOKEN):
+        binding = LocationBinding(hass, entry.entry_id, url, *location, token)
+        await binding.async_load()
     queue = None
     last_observed = None
     if backup_entity:
-        queue = EmergencyQueue(hass, entry.entry_id, _measurement_url(data), data[CONF_LATITUDE], data[CONF_LONGITUDE])
+        queue = EmergencyQueue(hass, entry.entry_id, url, *location)
         last_observed = await queue.async_load()
     entry.runtime_data = {
         "send_lock": asyncio.Lock(), "last_observed": last_observed, "stale": set(), "emergency_queue": queue,
+        "location_binding": binding,
     }
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     collector: AutomaticStatistics | None = None
@@ -558,5 +586,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete local backup-power history when the integration is removed."""
+    """Delete local measurement point state when the integration is removed."""
     await EmergencyQueue.storage(hass, entry.entry_id).async_remove()
+    await LocationBinding.storage(hass, entry.entry_id).async_remove()

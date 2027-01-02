@@ -33,6 +33,7 @@
         "description": "Select at least one voltage sensor and the target API. Leave unmeasured phases empty or enter -1.",
         "data": {
           "api_url": "API URL",
+          "measurement_write_token": "Private measurement point write token – optional",
           "publish_energy_data": "Publish battery and grid power data at this map point",
           "auto_statistics": "Calculate five-minute statistics automatically",
           "grid_frequency_entity": "Grid frequency (Hz) – optional",
@@ -52,6 +53,7 @@
           "emergency_power_inactive_states": "States: emergency power inactive"
         },
         "data_description": {
+          "measurement_write_token": "Enter the token issued for this measurement point by the server administrator. The integration can then send rounded coordinates.",
           "auto_statistics": "Calculates minimum, maximum and arithmetic mean from reported phase voltages and grid frequency. Manual statistic assignments take precedence for each quantity. Off by default.",
           "publish_energy_data": "Shows battery capacity, state of charge, grid import and export on the public map. Turning this off also hides the point's history for these values.",
           "max_age_minutes": "Checks each measurement source separately. Valid readings from the same device count as a sign of life. The check is initially off for existing installations.",
@@ -105,6 +107,8 @@
       "no_measured_phase": "At least one phase must be assigned to a voltage sensor.",
       "invalid_smartmeter_model": "Use at most 120 characters for the manufacturer and model.",
       "invalid_api_url": "Enter a valid HTTPS URL.",
+      "invalid_measurement_write_token": "Enter the full measurement point write token.",
+      "measurement_write_token_host_changed": "Remove the old token or enter a token for the new server.",
       "invalid_battery_capacity": "Enter a valid battery capacity between 0 and 150 kWh (inclusive).",
       "invalid_emergency_states": "Assign at least one active and inactive state. Values must not overlap or be empty, unknown or unavailable."
     }
@@ -116,6 +120,7 @@
         "description": "Change transmission and sensor settings.",
         "data": {
           "api_url": "API URL",
+          "measurement_write_token": "Private measurement point write token – optional",
           "publish_energy_data": "Publish battery and grid power data at this map point",
           "auto_statistics": "Calculate five-minute statistics automatically",
           "grid_frequency_entity": "Grid frequency (Hz) – optional",
@@ -135,6 +140,7 @@
           "emergency_power_inactive_states": "States: emergency power inactive"
         },
         "data_description": {
+          "measurement_write_token": "Enter the token issued for this measurement point by the server administrator. The integration can then send rounded coordinates.",
           "auto_statistics": "Calculates minimum, maximum and arithmetic mean from reported phase voltages and grid frequency. Manual statistic assignments take precedence for each quantity. Off by default.",
           "publish_energy_data": "Shows battery capacity, state of charge, grid import and export on the public map. Turning this off also hides the point's history for these values.",
           "max_age_minutes": "Checks each measurement source separately. Valid readings from the same device count as a sign of life. The check is initially off for existing installations.",
@@ -188,6 +194,8 @@
       "no_measured_phase": "At least one phase must be assigned to a voltage sensor.",
       "invalid_smartmeter_model": "Use at most 120 characters for the manufacturer and model.",
       "invalid_api_url": "Enter a valid HTTPS URL.",
+      "invalid_measurement_write_token": "Enter the full measurement point write token.",
+      "measurement_write_token_host_changed": "Remove the old token or enter a token for the new server.",
       "invalid_battery_capacity": "Enter a valid battery capacity between 0 and 150 kWh (inclusive).",
       "invalid_emergency_states": "Assign at least one active and inactive state. Values must not overlap or be empty, unknown or unavailable."
     }

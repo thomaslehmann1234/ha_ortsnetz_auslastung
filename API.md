@@ -7,7 +7,26 @@ POST https://www.ortsnetz-auslastung.de/v1/measurements
 Content-Type: application/json
 ```
 
-Der Endpoint ist öffentlich und benötigt keine Authentifizierung. Jede Messung wird einzeln übertragen.
+Jede Messung wird einzeln übertragen. Standorte ohne Umstellung können den
+bisherigen Endpoint öffentlich und ohne Authentifizierung verwenden.
+
+### Gerundete Koordinaten mit Messpunktkennung
+
+Für die Umstellung stellt der Server-Admin einen privaten Schreib-Token für den
+bestehenden Messpunkt aus. Der Client ruft über HTTPS `POST /v1/measurements/binding`
+mit den bisherigen Feldern `latitude` und `longitude` und dem Header
+`Authorization: Bearer <Schreib-Token>` auf. Die Antwort enthält `public_id`,
+`latitude` und `longitude`. Wiederholte Anfragen liefern dieselbe Rasterposition.
+
+Danach sendet der Client `POST /v1/measurements/bound` mit demselben Header,
+der `public_id` und den beiden gerundeten Koordinaten aus der Serverantwort.
+Ab der ersten erfolgreichen authentifizierten Messung verlangt dieser Messpunkt
+den Token. Alte Clients können bis dahin weiter über `POST /v1/measurements` senden.
+Die Historie bleibt unter derselben `public_id` erreichbar.
+
+Fehlende oder ungültige Schreib-Tokens ergeben HTTP 401, gesperrte Messpunkte
+HTTP 403, unbekannte Kennungen HTTP 404 und abweichende Koordinaten HTTP 422.
+Ein abgelehnter authentifizierter Upload legt keinen Ersatzstandort an.
 
 ## Sendeintervall
 
